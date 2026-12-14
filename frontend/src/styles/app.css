@@ -124,6 +124,10 @@ input, select, textarea {
 }
 .badge.ok { color: var(--success); }
 .badge.warn { color: var(--warn); }
+.badge.danger { color: var(--danger); }
+.progress-copy { color: var(--muted); font-size: 0.78rem; margin-top: 5px; }
+.empty-state { text-align: center; padding: 28px 16px; color: var(--muted); }
+.empty-state h3 { color: var(--text); margin-top: 0; }
 
 .chat-shell {
   display: grid;

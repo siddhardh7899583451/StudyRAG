@@ -3,7 +3,7 @@ export interface DocumentItem {
   filename: string;
   file_ext: string;
   file_size_bytes: number;
-  status: string;
+  status: "pending" | "processing" | "indexed" | "error" | string;
   extraction_status: string;
   indexing_status: string;
   page_count: number;

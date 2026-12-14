@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, Request, UploadFile
 
 from app.api.container import AppContainer
 from app.core.config import BASE_DIR
@@ -82,6 +82,7 @@ def build_router(container: AppContainer) -> APIRouter:
     @router.post("/api/documents/upload")
     async def upload_documents(
         request: Request,
+        background_tasks: BackgroundTasks,
         files: List[UploadFile] = File(...),
         chunk_strategy: str = Form("recursive"),
     ) -> Dict[str, Any]:
@@ -90,28 +91,41 @@ def build_router(container: AppContainer) -> APIRouter:
         for f in files:
             try:
                 content = await f.read()
-                doc = container.documents.upload_and_process(f.filename or "untitled.txt", content, chunk_strategy=chunk_strategy)
+                doc = container.documents.upload_pending(
+                    f.filename or "untitled.txt",
+                    content,
+                    chunk_strategy=chunk_strategy,
+                )
                 uploaded.append(doc)
+                background_tasks.add_task(container.documents.process_document, doc["id"], chunk_strategy)
             except StudyRAGError as exc:
                 errors.append({"filename": f.filename, "error": exc.message})
         return {"uploaded": uploaded, "errors": errors}
 
     @router.post("/api/documents/load-samples")
-    def load_sample_documents() -> Dict[str, Any]:
+    def load_sample_documents(background_tasks: BackgroundTasks) -> Dict[str, Any]:
         samples_dir = BASE_DIR / "data" / "samples"
         loaded, skipped = [], []
         for path in sorted(samples_dir.glob("*.txt")):
             try:
-                doc = container.documents.upload_and_process(path.name, path.read_bytes(), chunk_strategy="recursive")
+                doc = container.documents.upload_pending(path.name, path.read_bytes(), chunk_strategy="recursive")
                 loaded.append(doc)
+                background_tasks.add_task(container.documents.process_document, doc["id"], "recursive")
             except StudyRAGError as exc:
                 skipped.append({"filename": path.name, "reason": exc.message})
         return {"loaded": loaded, "skipped": skipped}
 
     @router.post("/api/documents/{doc_id}/reindex")
-    def reindex_document(doc_id: str, chunk_strategy: str = "recursive") -> Dict[str, Any]:
+    def reindex_document(
+        doc_id: str,
+        background_tasks: BackgroundTasks,
+        chunk_strategy: str = "recursive",
+    ) -> Dict[str, Any]:
         try:
-            return container.documents.reindex_document(doc_id, chunk_strategy=chunk_strategy)
+            doc = container.documents.get_document(doc_id)
+            container.db.update_document_status(doc_id, status="processing", indexing_status="queued", error_message="")
+            background_tasks.add_task(container.documents.process_document, doc_id, chunk_strategy)
+            return container.documents.get_document(doc_id) or doc
         except StudyRAGError as exc:
             raise to_http_exception(exc)
 

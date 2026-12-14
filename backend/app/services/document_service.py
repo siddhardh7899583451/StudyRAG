@@ -34,7 +34,7 @@ class DocumentService:
         self.vector_store = vector_store
         self.bm25 = bm25
 
-    def upload_and_process(
+    def upload_pending(
         self,
         filename: str,
         content: bytes,
@@ -57,8 +57,7 @@ class DocumentService:
         stored_name = f"{doc_id}_{clean_name}"
         dest_path = safe_resolve_path(self.settings.upload_dir, stored_name)
         dest_path.write_bytes(content)
-
-        self.db.create_document(
+        doc = self.db.create_document(
             doc_id=doc_id,
             filename=clean_name,
             file_ext=ext,
@@ -67,9 +66,18 @@ class DocumentService:
             storage_path=str(dest_path),
             metadata={"chunk_strategy": chunk_strategy},
         )
-        self.process_document(doc_id, chunk_strategy=chunk_strategy)
-        self.db.log_activity("document_upload", f"Uploaded and indexed '{clean_name}'")
-        return self.db.get_document(doc_id)  # type: ignore[return-value]
+        self.db.log_activity("document_upload", f"Uploaded '{clean_name}'; indexing queued")
+        return doc
+
+    def upload_and_process(
+        self,
+        filename: str,
+        content: bytes,
+        chunk_strategy: str = "recursive",
+    ) -> Dict[str, Any]:
+        doc = self.upload_pending(filename, content, chunk_strategy=chunk_strategy)
+        processed = self.process_document(doc["id"], chunk_strategy=chunk_strategy)
+        return processed
 
     def process_document(self, doc_id: str, chunk_strategy: str = "recursive") -> Dict[str, Any]:
         doc = self.db.get_document(doc_id)
@@ -136,7 +144,7 @@ class DocumentService:
             logger.error(f"Failed processing document {doc_id}: {exc}")
             self.db.update_document_status(
                 doc_id,
-                status="failed",
+                status="error",
                 extraction_status="failed",
                 indexing_status="failed",
                 error_message=str(exc),

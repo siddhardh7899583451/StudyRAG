@@ -36,6 +36,7 @@ export default function App() {
   const [topic, setTopic] = useState("Bias-Variance Tradeoff");
   const [difficulty, setDifficulty] = useState("beginner");
   const [strategy, setStrategy] = useState("hybrid_rerank");
+  const hasActiveIndexing = documents.some((document) => document.status === "pending" || document.status === "processing");
 
   function reportError(error: unknown) {
     setStatusMsg(error instanceof Error ? error.message : "The request failed. Please try again.");
@@ -62,12 +63,27 @@ export default function App() {
     void refreshCore();
   }, []);
 
+  useEffect(() => {
+    if (!hasActiveIndexing) return;
+    const timer = window.setInterval(() => {
+      api.listDocuments().then((documentList) => {
+        setDocuments(documentList);
+        if (!documentList.some((document) => document.status === "pending" || document.status === "processing")) {
+          api.dashboard().then(setDashboard).catch(reportError);
+        }
+      }).catch(reportError);
+    }, 1200);
+    return () => window.clearInterval(timer);
+  }, [hasActiveIndexing]);
+
   async function handleLoadSamples() {
     setLoading(true);
-    setStatusMsg("Loading and indexing sample documents...");
+    setStatusMsg("Loading sample documents...");
     try {
       const result = await api.loadSamples();
-      setStatusMsg(`Sample indexing complete: ${result.loaded.length} loaded; ${result.skipped.length} skipped.`);
+      setStatusMsg(
+        `${result.loaded.length} sample document(s) queued for indexing; ${result.skipped.length} skipped.`,
+      );
       await refreshCore();
     } catch (error) {
       reportError(error);
@@ -79,19 +95,12 @@ export default function App() {
   async function handleUpload(files: FileList) {
     const fileCount = files.length;
     setLoading(true);
-    setStatusMsg(`Uploading and indexing ${fileCount} file(s)...`);
+    setStatusMsg(`Uploading ${fileCount} file(s)...`);
     try {
       const result = await api.uploadDocuments(files);
-      const indexedCount = result.uploaded.filter((document) => document.status === "indexed").length;
-      const failureDetails = [
-        ...result.errors.map((item) => `${item.filename}: ${item.error}`),
-        ...result.uploaded
-          .filter((document) => document.status !== "indexed")
-          .map((document) => `${document.filename}: ${document.error_message || "Indexing failed."}`),
-      ];
       setStatusMsg(
-        `Indexing complete: ${indexedCount} indexed; ${fileCount - indexedCount} failed.` +
-          (failureDetails.length ? ` ${failureDetails.join(" ")}` : ""),
+        `${result.uploaded.length} file(s) accepted for background indexing; ${result.errors.length} upload(s) failed.` +
+          (result.errors.length ? ` ${result.errors.map((item) => `${item.filename}: ${item.error}`).join(" ")}` : ""),
       );
       await refreshCore();
     } catch (error) {
@@ -103,10 +112,9 @@ export default function App() {
 
   async function handleReindex(documentId: string) {
     setLoading(true);
-    setStatusMsg("Re-indexing document...");
+    setStatusMsg("Re-indexing queued; progress will update in the document list.");
     try {
-      const result = await api.reindexDocument(documentId);
-      setStatusMsg(result.status === "indexed" ? "Document re-indexed." : `Re-indexing failed: ${result.error_message || result.status}`);
+      await api.reindexDocument(documentId);
       await refreshCore();
     } catch (error) {
       reportError(error);
