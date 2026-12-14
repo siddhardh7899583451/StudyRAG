@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets
+.env
+.env.local
+
+# Local Storage, User Documents & Databases (Never commit private data)
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/vectors/*
+!storage/vectors/.gitkeep
+storage/bm25/*
+!storage/bm25/.gitkeep
+storage/db/*
+!storage/db/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
+
+# Model Weights & Caches
+models/
+.cache/
+huggingface/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Generated local artifacts
+/package-lock.json
+/evaluation/reports/
+
+# OS & IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

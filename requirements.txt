@@ -1,0 +1,31 @@
+# Core Web Framework
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
+pydantic-settings>=2.2.0
+python-multipart>=0.0.9
+httpx>=0.27.0
+
+# Database & Migrations
+sqlalchemy>=2.0.30
+alembic>=1.13.1
+
+# Document Processing
+pymupdf>=1.24.0
+pypdf>=4.2.0
+python-docx>=1.1.0
+python-pptx>=0.6.23
+pandas>=2.2.0
+numpy>=1.26.4
+
+# RAG, Embeddings & Vector Store (CPU-optimized, free & open-source)
+sentence-transformers>=3.0.0
+chromadb>=0.5.0
+rank-bm25>=0.2.2
+
+# Optional OCR (requires system Tesseract binary if used)
+# pytesseract>=0.3.10
+# pillow>=10.3.0
+
+# Testing
+pytest>=8.2.0
