@@ -19,10 +19,12 @@ export default function DashboardPanel({
       <h2>Learning Dashboard</h2>
       {!dashboard && <div className="card empty-state" role="status">Loading your learning overview…</div>}
       <div className="grid-4">
-        <div className="card"><div className="stat-val">{dashboard?.total_documents ?? 0}</div><div className="stat-label">Total Documents</div></div>
-        <div className="card"><div className="stat-val">{dashboard?.indexed_documents ?? 0}</div><div className="stat-label">Indexed Documents</div></div>
-        <div className="card"><div className="stat-val">{dashboard?.total_questions_asked ?? 0}</div><div className="stat-label">Questions Asked</div></div>
-        <div className="card"><div className="stat-val">{dashboard?.quiz_average_percent ?? 0}%</div><div className="stat-label">Quiz Avg ({dashboard?.quiz_attempts_count ?? 0} attempts)</div></div>
+        <div className="card"><div className="stat-val">{dashboard ? `${dashboard.indexed_documents} / ${dashboard.total_documents}` : "—"}</div><div className="stat-label">Documents Indexed</div></div>
+        <div className="card"><div className="stat-val">{dashboard?.total_questions_asked ?? "—"}</div><div className="stat-label">Questions Asked</div></div>
+        <div className="card"><div className="stat-val">{dashboard ? `${dashboard.quiz_average_percent}%` : "—"}</div><div className="stat-label">Quiz Average ({dashboard?.quiz_attempts_count ?? 0} attempts)</div></div>
+        <div className="card"><div className="stat-val">{dashboard?.flashcards_total ?? "—"}</div><div className="stat-label">Flashcards Total</div></div>
+        <div className="card"><div className="stat-val">{dashboard?.flashcards_mastered ?? "—"}</div><div className="stat-label">Flashcards Mastered</div></div>
+        <div className="card"><div className="stat-val">{dashboard?.flashcards_due ?? "—"}</div><div className="stat-label">Flashcards Due</div></div>
       </div>
       <div className="card row">
         <button className="btn" onClick={onLoadSamples} disabled={loading}>Load Built-in Sample Docs</button>
@@ -40,7 +42,12 @@ export default function DashboardPanel({
         <div className="card">
           <h3>Recent Activity</h3>
           {!dashboard ? <p className="empty-state">Loading recent activity…</p> : !dashboard.recent_activity?.length ? <p className="empty-state">No activity yet. Ask questions, generate study cards, or complete a quiz to begin.</p> : (
-            <ul>{dashboard.recent_activity.map((activity) => <li key={activity.id}><strong>{activity.action}</strong>: {activity.details}</li>)}</ul>
+            <ul className="activity-list">{dashboard.recent_activity.map((activity) => (
+              <li key={activity.id}>
+                <strong>{activity.action.replace(/_/g, " ")}</strong>: {activity.details}
+                <time dateTime={activity.created_at}>{new Date(activity.created_at).toLocaleString()}</time>
+              </li>
+            ))}</ul>
           )}
         </div>
       </div>

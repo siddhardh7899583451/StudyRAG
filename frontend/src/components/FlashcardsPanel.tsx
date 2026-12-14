@@ -5,6 +5,7 @@ interface FlashcardsPanelProps {
   active: boolean;
   difficulty: string;
   onError: (error: unknown) => void;
+  onRefresh: () => Promise<void>;
   topic: string;
   onTopicChange: (topic: string) => void;
 }
@@ -13,6 +14,7 @@ export default function FlashcardsPanel({
   active,
   difficulty,
   onError,
+  onRefresh,
   topic,
   onTopicChange,
 }: FlashcardsPanelProps) {
@@ -42,6 +44,7 @@ export default function FlashcardsPanel({
     try {
       await api.generateFlashcards(topic, difficulty, 4);
       await refreshCards();
+      await onRefresh();
     } catch (error) {
       onError(error);
     } finally {
@@ -54,6 +57,7 @@ export default function FlashcardsPanel({
     try {
       await api.reviewFlashcard(id, correct);
       await refreshCards();
+      await onRefresh();
     } catch (error) {
       onError(error);
     } finally {

@@ -229,6 +229,7 @@ export default function App() {
             active={tab === "flashcards"}
             difficulty={difficulty}
             onError={reportError}
+            onRefresh={refreshCore}
             topic={topic}
             onTopicChange={setTopic}
           />
