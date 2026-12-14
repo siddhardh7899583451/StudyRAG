@@ -136,6 +136,15 @@ export default function App() {
     }
   }
 
+  async function handleExportSummary(documentId: string) {
+    try {
+      await api.exportDocumentSummary(documentId);
+      setStatusMsg("Evidence-backed document summary downloaded.");
+    } catch (error) {
+      reportError(error);
+    }
+  }
+
   return (
     <div className="layout">
       <aside className="sidebar">
@@ -175,6 +184,7 @@ export default function App() {
             onLoadSamples={handleLoadSamples}
             onReindex={handleReindex}
             onDelete={handleDelete}
+            onExportSummary={handleExportSummary}
           />
         </section>
         <section hidden={tab !== "chat"}>

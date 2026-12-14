@@ -17,6 +17,22 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json();
 }
 
+async function downloadFile(path: string, filename: string): Promise<void> {
+  const res = await fetch(`${BASE}${path}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "Download failed");
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export const api = {
   health: () => req<Record<string, unknown>>("/health"),
   dashboard: () => req<DashboardData>("/api/dashboard"),
@@ -35,6 +51,7 @@ export const api = {
   reindexDocument: (id: string, strategy = "recursive") =>
     req<DocumentItem>(`/api/documents/${id}/reindex?chunk_strategy=${strategy}`, { method: "POST" }),
   summarizeDocument: (id: string) => req<Record<string, unknown>>(`/api/documents/${id}/summarize`),
+  exportDocumentSummary: (id: string) => downloadFile(`/api/documents/${id}/summary/export`, `studyrag-${id}-summary.md`),
   ask: (payload: { query: string; conversation_id?: string; doc_ids?: string[]; strategy?: string; difficulty_level?: string }) =>
     req<AskResponse>("/api/rag/ask", { method: "POST", body: JSON.stringify(payload) }),
   search: (payload: { query: string; strategy?: string; top_k?: number }) =>
@@ -55,6 +72,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ topic, difficulty, answers }),
     }),
+  exportQuizHistory: () => downloadFile("/api/learning/quiz/history/export", "studyrag-quiz-results.csv"),
   generateExam: (title: string, topic: string) =>
     req<Record<string, unknown>>("/api/learning/exam/generate", {
       method: "POST",
@@ -62,6 +80,7 @@ export const api = {
     }),
   submitExam: (examId: string, answers: Record<string, string>) =>
     req<Record<string, unknown>>(`/api/learning/exam/${examId}/submit`, { method: "POST", body: JSON.stringify({ answers }) }),
+  exportExamResults: (examId: string) => downloadFile(`/api/learning/exam/${examId}/export`, `studyrag-exam-${examId}.csv`),
   generateFlashcards: (topic: string, difficulty: string, count = 5) =>
     req<Array<Record<string, unknown>>>("/api/learning/flashcards/generate", {
       method: "POST",
@@ -70,6 +89,7 @@ export const api = {
   listFlashcards: (dueOnly = false) =>
     req<Array<Record<string, unknown>>>(`/api/learning/flashcards?due_only=${dueOnly}`),
   flashcardStats: () => req<{ total: number; mastered: number; due: number }>("/api/learning/flashcards/stats"),
+  exportFlashcards: () => downloadFile("/api/learning/flashcards/export", "studyrag-flashcards.csv"),
   reviewFlashcard: (id: string, correct: boolean) =>
     req<Record<string, unknown>>(`/api/learning/flashcards/${id}/review`, { method: "POST", body: JSON.stringify({ correct }) }),
   compareDocuments: (docIds: string[]) =>

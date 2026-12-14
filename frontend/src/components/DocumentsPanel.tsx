@@ -7,6 +7,7 @@ interface DocumentsPanelProps {
   onLoadSamples: () => void;
   onReindex: (id: string) => void;
   onDelete: (id: string) => void;
+  onExportSummary: (id: string) => Promise<void>;
 }
 
 export default function DocumentsPanel({
@@ -16,6 +17,7 @@ export default function DocumentsPanel({
   onLoadSamples,
   onReindex,
   onDelete,
+  onExportSummary,
 }: DocumentsPanelProps) {
   return (
     <>
@@ -55,8 +57,9 @@ export default function DocumentsPanel({
                 <td>{document.page_count}</td>
                 <td>{document.chunk_count}</td>
                 <td className="row">
-                  <button className="btn secondary" onClick={() => onReindex(document.id)} disabled={loading}>Re-index</button>
-                  <button className="btn danger" onClick={() => onDelete(document.id)} disabled={loading}>Delete</button>
+                  <button className="btn secondary" onClick={() => onReindex(document.id)} disabled={loading || document.status === "processing" || document.status === "pending"}>Re-index</button>
+                  <button className="btn secondary" onClick={() => void onExportSummary(document.id)} disabled={loading || document.status !== "indexed"}>Export summary</button>
+                  <button className="btn danger" onClick={() => onDelete(document.id)} disabled={loading || document.status === "processing" || document.status === "pending"}>Delete</button>
                 </td>
               </tr>
             ))}

@@ -61,6 +61,14 @@ export default function FlashcardsPanel({
     }
   }
 
+  async function handleExport() {
+    try {
+      await api.exportFlashcards();
+    } catch (error) {
+      onError(error);
+    }
+  }
+
   return (
     <>
       <h2>Flashcards</h2>
@@ -69,6 +77,7 @@ export default function FlashcardsPanel({
         <button className="btn" onClick={handleGenerate} disabled={loading || !topic.trim()}>
           {loading ? "Generating..." : "Generate Flashcards"}
         </button>
+        <button className="btn secondary" onClick={handleExport} disabled={stats.total === 0}>Export CSV</button>
       </div>
       <div className="card row">
         <span className="badge">Due: {stats.due}</span>
