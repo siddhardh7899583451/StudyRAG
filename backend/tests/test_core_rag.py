@@ -214,6 +214,31 @@ class TestStudyRAGCore(unittest.TestCase):
         self.assertIn("Page", fallback["summary_text"])
         self.assertIn("Gradient descent", fallback["summary_text"])
 
+    def test_flashcard_reviews_schedule_and_reset_spaced_repetition(self) -> None:
+        card = self.db.save_flashcards(
+            [{"topic": "Retrieval", "front": "What is BM25?", "back": "A ranking function."}]
+        )[0]
+        self.assertEqual(self.db.flashcard_stats()["due"], 1)
+        self.assertEqual(len(self.db.list_flashcards(due_only=True)), 1)
+
+        first = self.db.review_flashcard(card["id"], correct=True)
+        self.assertEqual(first["interval_days"], 1)
+        self.assertEqual(first["repetitions"], 1)
+        self.assertEqual(first["review_status"], "learning")
+        self.assertEqual(len(self.db.list_flashcards(due_only=True)), 0)
+
+        second = self.db.review_flashcard(card["id"], correct=True)
+        self.assertEqual(second["interval_days"], 6)
+        third = self.db.review_flashcard(card["id"], correct=True)
+        self.assertEqual(third["review_status"], "mastered")
+        self.assertGreater(third["ease_factor"], 2.5)
+
+        missed = self.db.review_flashcard(card["id"], correct=False)
+        self.assertEqual(missed["review_status"], "needs_review")
+        self.assertEqual(missed["repetitions"], 0)
+        self.assertEqual(missed["interval_days"], 1)
+        self.assertLess(missed["ease_factor"], third["ease_factor"])
+
     def test_evaluation_runner_on_real_samples(self) -> None:
         samples_dir = Path(__file__).resolve().parents[2] / "data" / "samples"
         for p in sorted(samples_dir.glob("*.txt")):
