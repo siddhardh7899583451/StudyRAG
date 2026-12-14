@@ -162,11 +162,19 @@ class TestStudyRAGAPI(unittest.TestCase):
         uploaded = upload.json()["uploaded"]
         self.assertEqual(len(uploaded), 1)
         uploaded_id = uploaded[0]["id"]
-        self.assertEqual(uploaded[0]["status"], "indexed")
+        self.assertEqual(uploaded[0]["status"], "pending")
+        uploaded_after_background = next(
+            document for document in self.client.get("/api/documents").json() if document["id"] == uploaded_id
+        )
+        self.assertEqual(uploaded_after_background["status"], "indexed")
 
         reindexed = self.client.post(f"/api/documents/{uploaded_id}/reindex")
         self.assertEqual(reindexed.status_code, 200)
-        self.assertEqual(reindexed.json()["status"], "indexed")
+        self.assertEqual(reindexed.json()["status"], "processing")
+        reindexed_after_background = next(
+            document for document in self.client.get("/api/documents").json() if document["id"] == uploaded_id
+        )
+        self.assertEqual(reindexed_after_background["status"], "indexed")
         deleted = self.client.delete(f"/api/documents/{uploaded_id}")
         self.assertEqual(deleted.status_code, 200)
         self.assertTrue(deleted.json()["deleted"])

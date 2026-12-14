@@ -34,14 +34,22 @@ export default function DocumentsPanel({
         <button className="btn secondary" onClick={onLoadSamples} disabled={loading}>Load Samples</button>
       </div>
       <div className="card">
-        <table>
+        {documents.length === 0 ? (
+          <div className="empty-state">
+            <h3>No study documents yet</h3>
+            <p>Upload a PDF, DOCX, TXT, CSV, or PPTX file, or load the built-in samples. Indexing runs in the background.</p>
+          </div>
+        ) : <table>
           <thead><tr><th>Filename</th><th>Status</th><th>Pages</th><th>Chunks</th><th>Actions</th></tr></thead>
           <tbody>
             {documents.map((document) => (
               <tr key={document.id}>
                 <td>{document.filename}</td>
                 <td>
-                  <span className={`badge ${document.status === "indexed" ? "ok" : "warn"}`}>{document.status}</span>
+                  <span className={`badge ${document.status === "indexed" ? "ok" : document.status === "error" ? "danger" : "warn"}`}>{document.status}</span>
+                  {(document.status === "pending" || document.status === "processing") && (
+                    <div className="progress-copy">{document.extraction_status === "completed" ? "Building search indexes…" : "Extracting document text…"}</div>
+                  )}
                   {document.error_message && <div>{document.error_message}</div>}
                 </td>
                 <td>{document.page_count}</td>
@@ -53,7 +61,7 @@ export default function DocumentsPanel({
               </tr>
             ))}
           </tbody>
-        </table>
+        </table>}
       </div>
     </>
   );

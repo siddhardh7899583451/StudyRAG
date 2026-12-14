@@ -183,6 +183,16 @@ class TestStudyRAGCore(unittest.TestCase):
         self.assertEqual(self.vectors.count(), 0)
         self.assertEqual(len(self.bm25.docs), 0)
 
+    def test_document_processing_failure_is_reported_as_error(self) -> None:
+        doc = self.docs.upload_pending("failed.txt", b"Valid, non-empty text for indexing.")
+        self.assertEqual(doc["status"], "pending")
+
+        with patch("app.services.document_service.extract_document", side_effect=ValueError("Could not extract text.")):
+            processed = self.docs.process_document(doc["id"])
+
+        self.assertEqual(processed["status"], "error")
+        self.assertEqual(processed["error_message"], "Could not extract text.")
+
     def test_evaluation_runner_on_real_samples(self) -> None:
         samples_dir = Path(__file__).resolve().parents[2] / "data" / "samples"
         for p in sorted(samples_dir.glob("*.txt")):
