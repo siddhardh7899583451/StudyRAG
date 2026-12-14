@@ -81,6 +81,7 @@ class TestStudyRAGAPI(unittest.TestCase):
         )
         self.assertEqual(exp.status_code, 200)
         self.assertIn("flowchart", exp.json()["mermaid_diagram"])
+        self.assertIn("Page", exp.json()["summary_text"])
 
         # 5. Topic Intelligence
         topics = self.client.get("/api/learning/topics")
@@ -93,6 +94,9 @@ class TestStudyRAGAPI(unittest.TestCase):
             json={"topic": "Virtual Memory", "difficulty": "beginner", "num_questions": 3},
         ).json()
         self.assertGreater(len(quiz["questions"]), 0)
+        self.assertTrue(all(len(q["choices"]) >= 3 for q in quiz["questions"]))
+        self.assertTrue(all(not any(choice.startswith("Option ") for choice in q["choices"]) for q in quiz["questions"]))
+        self.assertTrue(all(q["source_citation"] in q["explanation"] for q in quiz["questions"]))
         answers = [{"selected": q["correct_answer"], "correct_answer": q["correct_answer"]} for q in quiz["questions"]]
         sub = self.client.post(
             "/api/learning/quiz/submit",
@@ -121,6 +125,8 @@ class TestStudyRAGAPI(unittest.TestCase):
             json={"topic": "ACID Transactions", "difficulty": "intermediate", "count": 3},
         ).json()
         self.assertGreater(len(cards), 0)
+        self.assertTrue(all("what does" in card["front"].lower() for card in cards))
+        self.assertTrue(all(card["source_citation"] in card["back"] for card in cards))
         rev = self.client.post(f"/api/learning/flashcards/{cards[0]['id']}/review", json={"correct": True})
         self.assertEqual(rev.status_code, 200)
         self.assertEqual(rev.json()["review_status"], "mastered")

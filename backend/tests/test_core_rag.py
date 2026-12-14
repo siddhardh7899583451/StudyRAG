@@ -21,7 +21,7 @@ from app.ingestion.chunker import build_document_chunks, recursive_split_text
 from app.ingestion.extractors import ExtractedPage, extract_document
 from app.rag.bm25 import BM25Index
 from app.rag.embeddings import EmbeddingProvider
-from app.rag.llm import LocalLLMClient
+from app.rag.llm import LLMResponse, LocalLLMClient
 from app.rag.pipeline import RAGPipeline
 from app.rag.reranker import Reranker
 from app.rag.vector_store import VectorStore
@@ -32,6 +32,7 @@ from app.security.validators import (
     validate_upload,
 )
 from app.services.document_service import DocumentService
+from app.services.learning_service import LearningService
 
 
 class TestSettingsConfiguration(unittest.TestCase):
@@ -192,6 +193,26 @@ class TestStudyRAGCore(unittest.TestCase):
 
         self.assertEqual(processed["status"], "error")
         self.assertEqual(processed["error_message"], "Could not extract text.")
+
+    def test_explanation_uses_evidence_fallback_for_weak_llm_output(self) -> None:
+        self.docs.upload_and_process(
+            "learning_notes.txt",
+            (
+                b"Gradient descent updates model parameters in the direction that reduces the loss function. "
+                b"The learning rate controls the size of each parameter update."
+            ),
+        )
+        learning = LearningService(self.db, self.rag)
+        with patch.object(
+            self.rag.llm,
+            "generate",
+            return_value=LLMResponse(text="Yes.", mode="ollama", model="qwen2.5:1.5b", ollama_available=True),
+        ):
+            fallback = learning.explain_concept("Gradient descent")
+
+        self.assertEqual(fallback["mode"], "extractive_fallback")
+        self.assertIn("Page", fallback["summary_text"])
+        self.assertIn("Gradient descent", fallback["summary_text"])
 
     def test_evaluation_runner_on_real_samples(self) -> None:
         samples_dir = Path(__file__).resolve().parents[2] / "data" / "samples"

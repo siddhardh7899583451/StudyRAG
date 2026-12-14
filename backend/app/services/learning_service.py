@@ -108,21 +108,39 @@ class LearningService:
             f'    C --> D["Verified Output"]'
         )
 
-        # Try Ollama if available; otherwise return structured evidence-grounded explanation
+        # Try Ollama if available; otherwise build a cited explanation directly from retrieved facts.
         sys_prompt = (
             f"You are a tutor explaining '{topic}' at the '{level}' level using ONLY the provided context. "
-            "Return concise, structured study notes."
+            "Do not add outside facts. Cite factual claims with the exact source labels provided."
         )
         ctx = "\n".join(f"[{f['citation']}] {f['sentence']}" for f in facts)
         llm_resp = self.rag.llm.generate(sys_prompt, f"Context:\n{ctx}\n\nExplain {topic} for {level}.", results)
+        explanation_mode = llm_resp.mode
+        if llm_resp.mode == "extractive_fallback" or len(llm_resp.text.strip()) < 80:
+            explanation_mode = "extractive_fallback"
+            summary_text = (
+                f"{topic} — {level} explanation from your documents:\n\n"
+                + "\n".join(f"- {f['sentence']} [{f['citation']}]" for f in facts[:4])
+                + "\n\nThese are extracted statements; no additional facts have been inferred."
+            )
+        else:
+            summary_text = llm_resp.text.strip()
+            if facts and not any(f["citation"].lower() in summary_text.lower() for f in facts):
+                summary_text += "\n\nEvidence from your documents:\n" + "\n".join(
+                    f"- {f['sentence']} [{f['citation']}]" for f in facts[:3]
+                )
 
         self.db.log_activity("beginner_explain", f"Generated '{level}' explanation for '{topic}'")
         return {
             "topic": topic,
             "level": level,
             "insufficient_evidence": False,
-            "summary_text": llm_resp.text,
-            "analogy": analogy_map[level],
+            "summary_text": summary_text,
+            "analogy": (
+                f"A document-grounded way to think about {topic}: {facts[0]['sentence']} [{facts[0]['citation']}]"
+                if explanation_mode == "extractive_fallback" and facts
+                else analogy_map[level]
+            ),
             "technical_definition": facts[0]["sentence"] if facts else "",
             "step_by_step": [f"{f['sentence']} [{f['citation']}]" for f in facts[:4]],
             "practical_example": facts[-1]["sentence"] if len(facts) > 1 else (facts[0]["sentence"] if facts else ""),
@@ -130,7 +148,7 @@ class LearningService:
             "terminology": [{"term": t, "context": next((f["sentence"] for f in facts if t in f["sentence"].lower()), f"Key concept in {topic}")} for t in terms[:5]],
             "revision_points": [f"{f['sentence']} ({f['citation']})" for f in facts[:3]],
             "citations": citations,
-            "mode": llm_resp.mode,
+            "mode": explanation_mode,
         }
 
     # --- E. Topic Intelligence ---
@@ -197,31 +215,45 @@ class LearningService:
         if not facts:
             return {"topic": topic, "difficulty": difficulty, "questions": [], "insufficient_evidence": True}
 
-        all_terms = self._extract_key_terms([f["sentence"] for f in facts], top_n=16)
+        all_terms = self._extract_key_terms([f["sentence"] for f in facts], top_n=24)
         questions: List[Dict[str, Any]] = []
+        used_targets: set[str] = set()
 
-        for idx, fact in enumerate(facts[:num_questions], start=1):
+        for fact in facts:
+            if len(questions) >= num_questions:
+                break
             sent = fact["sentence"]
-            # Find a meaningful keyword in the sentence to quiz on
-            words = [w for w in TOKEN_RE.findall(sent) if len(w) >= 5 and w.lower() not in STOPWORDS]
-            target = words[min(len(words) - 1, 1)] if words else "concept"
-            masked = re.sub(rf"\b{re.escape(target)}\b", "______", sent, count=1)
-            if masked == sent:
-                masked = f"Which statement is directly supported by {fact['citation']}?"
+            present_terms = [
+                term for term in all_terms
+                if re.search(rf"\b{re.escape(term)}\b", sent, flags=re.IGNORECASE)
+                and term not in used_targets
+            ]
+            if not present_terms:
+                continue
+            target = present_terms[0]
+            used_targets.add(target)
 
-            distractors = [t.title() if target[0].isupper() else t for t in all_terms if t.lower() != target.lower()][:3]
-            while len(distractors) < 3:
-                distractors.append(f"Option {len(distractors) + 2}")
+            other_terms = [term for term in all_terms if term.lower() != target.lower()]
+            distractors = [
+                term for term in other_terms
+                if not re.search(rf"\b{re.escape(term)}\b", sent, flags=re.IGNORECASE)
+            ]
+            if len(distractors) < 2:
+                distractors = other_terms
+            distractors = list(dict.fromkeys(distractors))[:3]
+            if len(distractors) < 2:
+                continue
 
-            choices = [target] + distractors[:3]
-            # Deterministic rotation so correct answer isn't always index 0
-            shift = idx % 4
+            masked = re.sub(rf"\b{re.escape(target)}\b", "______", sent, count=1, flags=re.IGNORECASE)
+
+            choices = [target] + distractors
+            shift = len(questions) % len(choices)
             choices = choices[shift:] + choices[:shift]
 
             questions.append(
                 {
                     "id": new_id(),
-                    "question": f"Complete or identify the key concept from your notes: \"{masked}\"",
+                    "question": f"Which term completes this statement from {fact['citation']}? “{masked}”",
                     "choices": choices,
                     "correct_answer": target,
                     "explanation": f"Directly stated in {fact['citation']}: {sent}",
@@ -359,15 +391,22 @@ class LearningService:
             return []
         cards = []
         for f in facts:
-            terms = self._extract_key_terms([f["sentence"]], top_n=2)
-            lead = ", ".join(t.title() for t in terms) if terms else topic
+            terms = self._extract_key_terms([f["sentence"]], top_n=5)
+            focus = next(
+                (
+                    match.group(0)
+                    for term in terms
+                    if (match := re.search(rf"\b{re.escape(term)}\b", f["sentence"], flags=re.IGNORECASE))
+                ),
+                topic,
+            )
             cards.append(
                 {
                     "document_id": f["document_id"],
                     "topic": topic,
                     "difficulty": difficulty,
-                    "front": f"Explain {lead} in the context of {topic}.",
-                    "back": f["sentence"],
+                    "front": f"In {topic}, what does “{focus}” refer to?",
+                    "back": f"{f['sentence']} [{f['citation']}]",
                     "source_citation": f["citation"],
                 }
             )
