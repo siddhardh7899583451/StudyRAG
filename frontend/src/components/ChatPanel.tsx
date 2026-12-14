@@ -140,8 +140,8 @@ export default function ChatPanel({
             <span className="badge">Strategy: {lastMeta.retrieval_strategy}</span>
             <span className={`badge ${lastMeta.mode === "ollama" ? "ok" : "warn"}`}>Mode: {lastMeta.mode}</span>
             <span className="badge">Citations: {citations.length}</span>
-            <span className="badge">Retrieval: {lastMeta.retrieval_latency_ms ?? "—"} ms</span>
-            <span className="badge">Generation: {lastMeta.generation_latency_ms ?? "—"} ms</span>
+            <span className="badge">Retrieval latency: {lastMeta.retrieval_latency_ms ?? "—"} ms</span>
+            <span className="badge">Generation latency: {lastMeta.generation_latency_ms ?? "—"} ms</span>
             {lastMeta.mode === "ollama" && <span className="badge">Model: {lastMeta.model}</span>}
             <span className="badge">Confidence: {lastMeta.confidence}</span>
           </div>
