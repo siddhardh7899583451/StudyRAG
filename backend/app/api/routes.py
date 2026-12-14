@@ -249,8 +249,16 @@ def build_router(container: AppContainer) -> APIRouter:
         )
 
     @router.get("/api/learning/flashcards")
-    def list_flashcards(topic: Optional[str] = None, difficulty: Optional[str] = None) -> List[Dict[str, Any]]:
-        return container.db.list_flashcards(topic=topic, difficulty=difficulty)
+    def list_flashcards(
+        topic: Optional[str] = None,
+        difficulty: Optional[str] = None,
+        due_only: bool = False,
+    ) -> List[Dict[str, Any]]:
+        return container.db.list_flashcards(topic=topic, difficulty=difficulty, due_only=due_only)
+
+    @router.get("/api/learning/flashcards/stats")
+    def flashcard_stats() -> Dict[str, int]:
+        return container.db.flashcard_stats()
 
     @router.post("/api/learning/flashcards/{card_id}/review")
     def review_flashcard(card_id: str, body: FlashcardReviewRequest) -> Dict[str, Any]:

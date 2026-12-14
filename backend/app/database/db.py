@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
@@ -402,7 +402,43 @@ class Database:
             return int(row["cnt"]) if row else 0
 
     # --- Flashcards, Quizzes, Exams, Evaluations ---
+    def _ensure_flashcard_srs(self) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS flashcard_srs (
+                    flashcard_id TEXT PRIMARY KEY,
+                    ease_factor REAL NOT NULL DEFAULT 2.5,
+                    interval_days INTEGER NOT NULL DEFAULT 0,
+                    next_review_at TEXT NOT NULL,
+                    last_reviewed_at TEXT,
+                    repetitions INTEGER NOT NULL DEFAULT 0,
+                    FOREIGN KEY (flashcard_id) REFERENCES flashcards(id) ON DELETE CASCADE
+                )
+                """
+            )
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO flashcard_srs (
+                    flashcard_id, ease_factor, interval_days, next_review_at, repetitions
+                )
+                SELECT
+                    id,
+                    2.5,
+                    CASE
+                        WHEN review_status = 'mastered' THEN 16
+                        WHEN correct_count >= 2 THEN 6
+                        WHEN correct_count = 1 THEN 1
+                        ELSE 0
+                    END,
+                    created_at,
+                    CASE WHEN review_status = 'mastered' THEN 3 ELSE correct_count END
+                FROM flashcards
+                """
+            )
+
     def save_flashcards(self, cards: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        self._ensure_flashcard_srs()
         now = utc_now()
         saved = []
         with self.connect() as conn:
@@ -426,36 +462,129 @@ class Database:
                         now,
                     ),
                 )
-                saved.append({**card, "id": fid, "review_status": "new", "correct_count": 0, "incorrect_count": 0, "created_at": now})
+                conn.execute(
+                    """
+                    INSERT INTO flashcard_srs (
+                        flashcard_id, ease_factor, interval_days, next_review_at, repetitions
+                    ) VALUES (?, 2.5, 0, ?, 0)
+                    """,
+                    (fid, now),
+                )
+                saved.append(
+                    {
+                        **card,
+                        "id": fid,
+                        "review_status": "new",
+                        "correct_count": 0,
+                        "incorrect_count": 0,
+                        "ease_factor": 2.5,
+                        "interval_days": 0,
+                        "next_review_at": now,
+                        "last_reviewed_at": None,
+                        "repetitions": 0,
+                        "created_at": now,
+                    }
+                )
         return saved
 
-    def list_flashcards(self, topic: Optional[str] = None, difficulty: Optional[str] = None) -> List[Dict[str, Any]]:
-        query = "SELECT * FROM flashcards WHERE 1=1"
+    def list_flashcards(
+        self,
+        topic: Optional[str] = None,
+        difficulty: Optional[str] = None,
+        due_only: bool = False,
+    ) -> List[Dict[str, Any]]:
+        self._ensure_flashcard_srs()
+        query = "SELECT f.*, s.ease_factor, s.interval_days, s.next_review_at, s.last_reviewed_at, s.repetitions FROM flashcards f JOIN flashcard_srs s ON s.flashcard_id = f.id WHERE 1=1"
         params: List[Any] = []
         if topic:
-            query += " AND LOWER(topic) LIKE ?"
+            query += " AND LOWER(f.topic) LIKE ?"
             params.append(f"%{topic.lower()}%")
         if difficulty:
-            query += " AND difficulty = ?"
+            query += " AND f.difficulty = ?"
             params.append(difficulty)
-        query += " ORDER BY created_at DESC"
+        if due_only:
+            query += " AND s.next_review_at <= ?"
+            params.append(utc_now())
+        query += " ORDER BY f.created_at DESC"
         with self.connect() as conn:
             return [dict(r) for r in conn.execute(query, params).fetchall()]
 
-    def review_flashcard(self, flashcard_id: str, correct: bool) -> Optional[Dict[str, Any]]:
+    def flashcard_stats(self) -> Dict[str, int]:
+        self._ensure_flashcard_srs()
+        now = utc_now()
         with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT
+                    COUNT(*) AS total,
+                    SUM(CASE WHEN f.review_status = 'mastered' THEN 1 ELSE 0 END) AS mastered,
+                    SUM(CASE WHEN s.next_review_at <= ? THEN 1 ELSE 0 END) AS due
+                FROM flashcards f
+                JOIN flashcard_srs s ON s.flashcard_id = f.id
+                """,
+                (now,),
+            ).fetchone()
+        return {
+            "total": int(row["total"] or 0),
+            "mastered": int(row["mastered"] or 0),
+            "due": int(row["due"] or 0),
+        }
+
+    def review_flashcard(self, flashcard_id: str, correct: bool) -> Optional[Dict[str, Any]]:
+        self._ensure_flashcard_srs()
+        now = datetime.now(timezone.utc)
+        quality = 5 if correct else 1
+        with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT f.*, s.ease_factor, s.interval_days, s.repetitions
+                FROM flashcards f
+                JOIN flashcard_srs s ON s.flashcard_id = f.id
+                WHERE f.id = ?
+                """,
+                (flashcard_id,),
+            ).fetchone()
+            if not row:
+                return None
+
+            ease_factor = max(
+                1.3,
+                float(row["ease_factor"])
+                + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)),
+            )
             if correct:
-                conn.execute(
-                    "UPDATE flashcards SET correct_count = correct_count + 1, review_status = 'mastered' WHERE id = ?",
-                    (flashcard_id,),
-                )
+                repetitions = int(row["repetitions"]) + 1
+                previous_interval = int(row["interval_days"])
+                interval_days = 1 if repetitions == 1 else 6 if repetitions == 2 else round(previous_interval * ease_factor)
+                review_status = "mastered" if repetitions >= 3 else "learning"
+                conn.execute("UPDATE flashcards SET correct_count = correct_count + 1, review_status = ? WHERE id = ?", (review_status, flashcard_id))
             else:
+                repetitions = 0
+                interval_days = 1
+                review_status = "needs_review"
                 conn.execute(
-                    "UPDATE flashcards SET incorrect_count = incorrect_count + 1, review_status = 'needs_review' WHERE id = ?",
-                    (flashcard_id,),
+                    "UPDATE flashcards SET incorrect_count = incorrect_count + 1, review_status = ? WHERE id = ?",
+                    (review_status, flashcard_id),
                 )
-            row = conn.execute("SELECT * FROM flashcards WHERE id = ?", (flashcard_id,)).fetchone()
-            return dict(row) if row else None
+            next_review_at = (now + timedelta(days=interval_days)).isoformat()
+            conn.execute(
+                """
+                UPDATE flashcard_srs
+                SET ease_factor = ?, interval_days = ?, next_review_at = ?, last_reviewed_at = ?, repetitions = ?
+                WHERE flashcard_id = ?
+                """,
+                (ease_factor, interval_days, next_review_at, now.isoformat(), repetitions, flashcard_id),
+            )
+            updated = conn.execute(
+                """
+                SELECT f.*, s.ease_factor, s.interval_days, s.next_review_at, s.last_reviewed_at, s.repetitions
+                FROM flashcards f
+                JOIN flashcard_srs s ON s.flashcard_id = f.id
+                WHERE f.id = ?
+                """,
+                (flashcard_id,),
+            ).fetchone()
+            return dict(updated) if updated else None
 
     def save_quiz_attempt(self, topic: str, difficulty: str, total_questions: int, score: int, details: List[Dict[str, Any]]) -> Dict[str, Any]:
         aid = new_id()

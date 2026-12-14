@@ -129,7 +129,11 @@ class TestStudyRAGAPI(unittest.TestCase):
         self.assertTrue(all(card["source_citation"] in card["back"] for card in cards))
         rev = self.client.post(f"/api/learning/flashcards/{cards[0]['id']}/review", json={"correct": True})
         self.assertEqual(rev.status_code, 200)
-        self.assertEqual(rev.json()["review_status"], "mastered")
+        self.assertEqual(rev.json()["review_status"], "learning")
+        self.assertEqual(rev.json()["interval_days"], 1)
+        stats = self.client.get("/api/learning/flashcards/stats").json()
+        self.assertEqual(stats["total"], len(cards))
+        self.assertGreaterEqual(stats["due"], 0)
 
         # 9. Document Comparison & Summarization
         cmp_res = self.client.post("/api/learning/compare", json={"doc_ids": doc_ids[:2]})

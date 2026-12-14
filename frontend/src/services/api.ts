@@ -67,7 +67,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ topic, difficulty, count }),
     }),
-  listFlashcards: () => req<Array<Record<string, unknown>>>("/api/learning/flashcards"),
+  listFlashcards: (dueOnly = false) =>
+    req<Array<Record<string, unknown>>>(`/api/learning/flashcards?due_only=${dueOnly}`),
+  flashcardStats: () => req<{ total: number; mastered: number; due: number }>("/api/learning/flashcards/stats"),
   reviewFlashcard: (id: string, correct: boolean) =>
     req<Record<string, unknown>>(`/api/learning/flashcards/${id}/review`, { method: "POST", body: JSON.stringify({ correct }) }),
   compareDocuments: (docIds: string[]) =>
