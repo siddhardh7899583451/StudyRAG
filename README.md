@@ -57,7 +57,7 @@ not require manual virtual-environment activation. GitHub Actions uses Node.js
 
 ## Using StudyRAG
 
-Open the frontend URL printed by Vite (normally `http://localhost:5173`). The
+Open the frontend URL printed by Vite (normally `http://127.0.0.1:5173`). The
 backend API and interactive API documentation are available at
 `http://127.0.0.1:8000` and `http://127.0.0.1:8000/docs`. Uploaded files,
 indexes, and study data are stored locally under `storage/`.
