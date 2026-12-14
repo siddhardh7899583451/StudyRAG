@@ -31,6 +31,7 @@ export interface AskResponse {
   insufficient_evidence: boolean;
   mode: string;
   model: string;
+  retrieval_strategy: string;
   retrieval_latency_ms: number;
   generation_latency_ms: number;
   tokens_used: number;

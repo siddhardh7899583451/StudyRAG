@@ -11,6 +11,8 @@ export default function SearchPanel({ onError, strategy, onStrategyChange }: Sea
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [searchMeta, setSearchMeta] = useState<{ strategy: string; latency_ms: number } | null>(null);
 
   async function handleSearch() {
     if (!query.trim()) return;
@@ -18,6 +20,8 @@ export default function SearchPanel({ onError, strategy, onStrategyChange }: Sea
     try {
       const response = await api.search({ query, strategy });
       setResults(response.results);
+      setSearchMeta({ strategy: response.strategy, latency_ms: response.latency_ms });
+      setHasSearched(true);
     } catch (error) {
       onError(error);
     } finally {
@@ -38,6 +42,10 @@ export default function SearchPanel({ onError, strategy, onStrategyChange }: Sea
         </select>
         <button className="btn" onClick={handleSearch} disabled={loading || !query.trim()}>{loading ? "Searching..." : "Search"}</button>
       </div>
+      {searchMeta && <p className="response-metadata"><span className="badge">Strategy: {searchMeta.strategy}</span><span className="badge">Latency: {searchMeta.latency_ms} ms</span><span className="badge">Results: {results.length}</span></p>}
+      {loading && <div className="card empty-state" role="status">Searching indexed study materials…</div>}
+      {!loading && hasSearched && results.length === 0 && <div className="card empty-state"><h3>No matching passages</h3><p>Try a different query or index more relevant study materials.</p></div>}
+      {!hasSearched && <div className="card empty-state"><p>Search across indexed document passages with vector, keyword, or hybrid retrieval.</p></div>}
       {results.map((result, index) => {
         const metadata = result.metadata as Record<string, unknown>;
         return (

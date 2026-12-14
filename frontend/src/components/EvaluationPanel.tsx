@@ -28,6 +28,8 @@ export default function EvaluationPanel({ onError }: EvaluationPanelProps) {
           {loading ? "Running benchmark..." : "Run 100-Item Benchmark"}
         </button>
       </div>
+      {!report && !loading && <div className="card empty-state"><h3>No benchmark run yet</h3><p>Index the built-in samples or your own documents before running the retrieval comparison.</p></div>}
+      {loading && <div className="card empty-state" role="status">Evaluating retrieval strategies against the selected dataset…</div>}
       {report && Array.isArray(report.strategies) && (
         <div className="card">
           <table>

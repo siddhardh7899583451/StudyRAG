@@ -113,7 +113,8 @@ export default function QuizPanel({
         <button className="btn secondary" onClick={handleGenerateExam} disabled={loading || !topic.trim()}>Generate Mock Exam</button>
         <button className="btn secondary" onClick={handleExportQuizHistory}>Export quiz results</button>
       </div>
-      {quizData && Array.isArray(quizData.questions) && (
+      {!quizData && !examData && !loading && <div className="card empty-state"><h3>Ready when you are</h3><p>Generate a quiz or mock exam from evidence in your indexed study documents.</p></div>}
+      {quizData && Array.isArray(quizData.questions) && quizData.questions.length > 0 && (
         <div className="card">
           <h3>MCQ Quiz</h3>
           {(quizData.questions as Array<Record<string, unknown>>).map((question, index) => (
@@ -136,6 +137,9 @@ export default function QuizPanel({
           <button className="btn" onClick={handleSubmitQuiz} disabled={loading}>Submit Quiz</button>
           {quizScore && <p className="alert">Score: {String(quizScore.score)} / {String(quizScore.total_questions)}</p>}
         </div>
+      )}
+      {quizData && Array.isArray(quizData.questions) && quizData.questions.length === 0 && (
+        <div className="card empty-state"><h3>Not enough evidence for quiz questions</h3><p>Try another topic or add study materials that cover this subject.</p></div>
       )}
       {examData && Array.isArray(examData.questions) && (
         <div className="card">

@@ -60,6 +60,7 @@ class TestStudyRAGAPI(unittest.TestCase):
         self.assertEqual(ask1.status_code, 200)
         self.assertFalse(ask1.json()["insufficient_evidence"])
         self.assertGreater(len(ask1.json()["citations"]), 0)
+        self.assertEqual(ask1.json()["retrieval_strategy"], "hybrid_rerank")
 
         # Follow-up with pronoun
         ask2 = self.client.post(
@@ -175,6 +176,7 @@ class TestStudyRAGAPI(unittest.TestCase):
         )
         self.assertEqual(search.status_code, 200)
         self.assertGreater(len(search.json()["results"]), 0)
+        self.assertEqual(search.json()["strategy"], "hybrid")
 
         upload = self.client.post(
             "/api/documents/upload",
