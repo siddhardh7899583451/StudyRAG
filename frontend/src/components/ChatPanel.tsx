@@ -1,0 +1,138 @@
+import { useState } from "react";
+import { api } from "../services/api";
+import type { AskResponse, Citation, Conversation } from "../types";
+
+interface ChatPanelProps {
+  activeConversation: Conversation | null;
+  difficulty: string;
+  loading: boolean;
+  onConversationChange: (conversation: Conversation) => void;
+  onDifficultyChange: (difficulty: string) => void;
+  onError: (error: unknown) => void;
+  onLoadingChange: (loading: boolean) => void;
+  onRefresh: () => Promise<void>;
+  strategy: string;
+  onStrategyChange: (strategy: string) => void;
+}
+
+export default function ChatPanel({
+  activeConversation,
+  difficulty,
+  loading,
+  onConversationChange,
+  onDifficultyChange,
+  onError,
+  onLoadingChange,
+  onRefresh,
+  strategy,
+  onStrategyChange,
+}: ChatPanelProps) {
+  const [query, setQuery] = useState("");
+  const [citations, setCitations] = useState<Citation[]>([]);
+  const [lastMeta, setLastMeta] = useState<Partial<AskResponse> | null>(null);
+
+  async function handleAsk() {
+    if (!query.trim()) return;
+    onLoadingChange(true);
+    try {
+      let conversationId = activeConversation?.id;
+      if (!conversationId) {
+        const created = await api.createConversation("Study Session");
+        conversationId = created.id;
+        onConversationChange(created);
+      }
+      const response = await api.ask({
+        query,
+        conversation_id: conversationId,
+        strategy,
+        difficulty_level: difficulty,
+      });
+      setCitations(response.citations);
+      setLastMeta(response);
+      setQuery("");
+      onConversationChange(await api.getConversation(conversationId));
+      await onRefresh();
+    } catch (error) {
+      onError(error);
+    } finally {
+      onLoadingChange(false);
+    }
+  }
+
+  async function handleNewChat() {
+    try {
+      const conversation = await api.createConversation("New Session");
+      onConversationChange(conversation);
+      await onRefresh();
+    } catch (error) {
+      onError(error);
+    }
+  }
+
+  async function handleClearChat() {
+    if (!activeConversation) return;
+    try {
+      onConversationChange(await api.clearConversation(activeConversation.id));
+    } catch (error) {
+      onError(error);
+    }
+  }
+
+  return (
+    <div className="chat-shell">
+      <div>
+        <div className="card row">
+          <select value={strategy} onChange={(event) => onStrategyChange(event.target.value)} style={{ width: 180 }}>
+            <option value="hybrid_rerank">Hybrid + Rerank</option>
+            <option value="hybrid">Hybrid (RRF)</option>
+            <option value="vector">Vector Only</option>
+            <option value="bm25">BM25 Keyword</option>
+          </select>
+          <select value={difficulty} onChange={(event) => onDifficultyChange(event.target.value)} style={{ width: 180 }}>
+            <option value="absolute_beginner">Absolute Beginner</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+          </select>
+          <button className="btn secondary" onClick={handleNewChat}>New Chat</button>
+          {activeConversation && <button className="btn secondary" onClick={handleClearChat}>Clear</button>}
+        </div>
+
+        <div className="card" style={{ minHeight: 340 }}>
+          {(activeConversation?.messages || []).length === 0 && <p style={{ color: "var(--muted)" }}>Ask a question grounded in your uploaded study materials.</p>}
+          {(activeConversation?.messages || []).map((message) => (
+            <div key={message.id} style={{ marginBottom: 14, padding: 10, borderRadius: 8, background: message.role === "user" ? "#0f172a" : "#273449" }}>
+              <strong>{message.role === "user" ? "You" : `StudyRAG (${message.mode})`}</strong>
+              <div style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{message.content}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="card row">
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Ask a question from your documents..."
+            onKeyDown={(event) => event.key === "Enter" && handleAsk()}
+          />
+          <button className="btn" onClick={handleAsk} disabled={loading}>{loading ? "Thinking..." : "Ask"}</button>
+        </div>
+      </div>
+
+      <div className="card">
+        <h3>Evidence & Citations</h3>
+        {lastMeta && (
+          <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+            Confidence: <strong>{lastMeta.confidence}</strong> | Mode: <strong>{lastMeta.mode}</strong> | {lastMeta.retrieval_latency_ms} ms
+          </p>
+        )}
+        {citations.length === 0 ? <p style={{ color: "var(--muted)" }}>Citations appear here after asking a question.</p> : citations.map((citation) => (
+          <div className="citation-item" key={citation.index}>
+            <strong>[Source {citation.index}] {citation.filename} (Page {citation.page_number})</strong>
+            <p style={{ margin: "6px 0 0", color: "var(--muted)" }}>{citation.snippet}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

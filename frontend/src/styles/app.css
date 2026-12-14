@@ -153,6 +153,16 @@ th { color: var(--muted); font-weight: 600; }
   font-size: 0.88rem;
 }
 
+.settings-form > label {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.settings-form input[type="checkbox"] {
+  width: auto;
+  margin-right: 8px;
+}
+
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
   .sidebar { flex-direction: row; overflow-x: auto; }
