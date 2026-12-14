@@ -10,6 +10,13 @@ from pydantic import BaseModel, Field
 BASE_DIR = Path(__file__).resolve().parents[3]  # StudyRAG/
 
 
+def _resolve_project_path(value: str | None, default: Path) -> Path:
+    path = Path(value).expanduser() if value else default
+    if not path.is_absolute():
+        path = BASE_DIR / path
+    return path.resolve()
+
+
 def _parse_env_file(env_path: Path) -> None:
     if not env_path.exists():
         return
@@ -32,19 +39,21 @@ class Settings(BaseModel):
     log_level: str = Field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO"))
 
     storage_dir: Path = Field(
-        default_factory=lambda: Path(os.getenv("STORAGE_DIR", str(BASE_DIR / "storage"))).resolve()
+        default_factory=lambda: _resolve_project_path(os.getenv("STORAGE_DIR"), BASE_DIR / "storage")
     )
     upload_dir: Path = Field(
-        default_factory=lambda: Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "storage" / "uploads"))).resolve()
+        default_factory=lambda: _resolve_project_path(os.getenv("UPLOAD_DIR"), BASE_DIR / "storage" / "uploads")
     )
     vector_dir: Path = Field(
-        default_factory=lambda: Path(os.getenv("VECTOR_DIR", str(BASE_DIR / "storage" / "vectors"))).resolve()
+        default_factory=lambda: _resolve_project_path(os.getenv("VECTOR_DIR"), BASE_DIR / "storage" / "vectors")
     )
     bm25_dir: Path = Field(
-        default_factory=lambda: Path(os.getenv("BM25_DIR", str(BASE_DIR / "storage" / "bm25"))).resolve()
+        default_factory=lambda: _resolve_project_path(os.getenv("BM25_DIR"), BASE_DIR / "storage" / "bm25")
     )
     db_path: Path = Field(
-        default_factory=lambda: Path(os.getenv("DB_PATH", str(BASE_DIR / "storage" / "db" / "studyrag.db"))).resolve()
+        default_factory=lambda: _resolve_project_path(
+            os.getenv("DB_PATH"), BASE_DIR / "storage" / "db" / "studyrag.db"
+        )
     )
 
     max_upload_size_mb: int = Field(default_factory=lambda: int(os.getenv("MAX_UPLOAD_SIZE_MB", "25")))

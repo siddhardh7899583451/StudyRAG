@@ -1,17 +1,19 @@
 """Core unit & integration tests for StudyRAG ingestion, chunking, retrieval, reranking, and evaluation."""
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.config import Settings
+from app.core.config import BASE_DIR, Settings
 from app.core.exceptions import DuplicateDocumentError, SecurityViolationError, ValidationError
 from app.database.db import Database
 from app.evaluation.runner import EvaluationRunner
@@ -30,6 +32,25 @@ from app.security.validators import (
     validate_upload,
 )
 from app.services.document_service import DocumentService
+
+
+class TestSettingsConfiguration(unittest.TestCase):
+    def test_relative_paths_resolve_from_project_root(self) -> None:
+        paths = {
+            "STORAGE_DIR": "storage",
+            "UPLOAD_DIR": "storage/uploads",
+            "VECTOR_DIR": "storage/vectors",
+            "BM25_DIR": "storage/bm25",
+            "DB_PATH": "storage/db/custom.db",
+        }
+        with patch.dict(os.environ, paths):
+            cfg = Settings()
+
+        self.assertEqual(cfg.storage_dir, BASE_DIR / "storage")
+        self.assertEqual(cfg.upload_dir, BASE_DIR / "storage" / "uploads")
+        self.assertEqual(cfg.vector_dir, BASE_DIR / "storage" / "vectors")
+        self.assertEqual(cfg.bm25_dir, BASE_DIR / "storage" / "bm25")
+        self.assertEqual(cfg.db_path, BASE_DIR / "storage" / "db" / "custom.db")
 
 
 class TestStudyRAGCore(unittest.TestCase):
