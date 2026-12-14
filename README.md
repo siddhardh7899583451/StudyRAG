@@ -64,13 +64,36 @@ cd C:\Projects\StudyRAG\backend
 python -m unittest discover -s tests -v
 ```
 
-## Measured 100-Item Benchmark (Offline Fallback Mode)
-| Strategy | Hit Rate@5 | MRR | nDCG@5 | Context Recall | Avg Latency (ms) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Vector (NumPy fallback) | 0.84 | 0.6803 | 0.7553 | 0.8587 | 0.19 |
-| BM25 | 1.00 | 0.9650 | 0.9660 | 1.0000 | 0.12 |
-| Hybrid (RRF) | 0.96 | 0.8407 | 0.8881 | 0.9726 | 0.25 |
-| Hybrid + Rerank | 0.99 | 0.9342 | 0.9503 | 0.9950 | 0.39 |
+## 100-Item Retrieval Benchmark
+
+This baseline was measured against all 100 entries in `evaluation/dataset.json`
+using the checked-in sample documents, the CPU `all-MiniLM-L6-v2` embedder, the
+NumPy vector backend, and the deterministic lexical reranker. The full report is
+in [`evaluation/baseline_100_items.json`](evaluation/baseline_100_items.json).
+Latency is machine-dependent. The reported faithfulness and relevancy scores are
+retrieval-text proxies; this benchmark does not generate answers with Ollama.
+
+| Strategy | Hit Rate@5 | MRR | nDCG@5 | Context Precision | Context Recall | Avg Retrieval Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Vector | 1.0000 | 0.9283 | 0.9445 | 0.2580 | 1.0000 | 15.89 |
+| BM25 | 1.0000 | 0.9650 | 0.9660 | 0.2973 | 1.0000 | 0.21 |
+| Hybrid (RRF) | 1.0000 | 0.9450 | 0.9561 | 0.2580 | 1.0000 | 16.19 |
+| Hybrid + lexical rerank | 1.0000 | 0.9650 | 0.9691 | 0.2600 | 1.0000 | 16.93 |
+
+### Reproducing the benchmark
+
+Start the backend, then run these PowerShell commands from the repository root
+to index the sample documents and execute all 100 evaluation cases:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/documents/load-samples
+$body = ConvertTo-Json @{ top_k = 5; max_items = 100 }
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/evaluation/run `
+  -ContentType "application/json" -Body $body
+```
+
+The API writes the latest run to the ignored local file
+`evaluation/reports/latest_comparison.json`.
 
 ## Data Backup
 Back up `storage/db/studyrag.db`, `storage/uploads/`, `storage/vectors/`, and `storage/bm25/` to preserve your documents, study progress, and indexes.
