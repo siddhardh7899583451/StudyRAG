@@ -57,6 +57,21 @@ backend API and interactive API documentation are available at
 `http://127.0.0.1:8000` and `http://127.0.0.1:8000/docs`. Uploaded files,
 indexes, and study data are stored locally under `storage/`.
 
+## Docker
+
+Docker Compose starts the backend API only:
+
+```powershell
+docker compose up --build
+```
+
+Run the frontend separately with `cd frontend`, `npm ci`, and `npm run dev`.
+Ollama is also an external service: run it on the host and pull
+`qwen2.5:1.5b` to enable local generation. Compose defaults to
+`http://host.docker.internal:11434`; set `OLLAMA_BASE_URL` in the shell or the
+repository's ignored `.env` file to use another Ollama host. If Ollama is
+unavailable, evidence-backed extractive answers remain available.
+
 ## Running Tests & Evaluation
 
 ```powershell
