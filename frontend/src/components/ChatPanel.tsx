@@ -5,11 +5,13 @@ import type { AskResponse, Citation, Conversation } from "../types";
 interface ChatPanelProps {
   activeConversation: Conversation | null;
   difficulty: string;
+  hasIndexedDocuments: boolean;
   loading: boolean;
   onConversationChange: (conversation: Conversation) => void;
   onDifficultyChange: (difficulty: string) => void;
   onError: (error: unknown) => void;
   onLoadingChange: (loading: boolean) => void;
+  onNavigateToDocuments: () => void;
   onRefresh: () => Promise<void>;
   strategy: string;
   onStrategyChange: (strategy: string) => void;
@@ -18,11 +20,13 @@ interface ChatPanelProps {
 export default function ChatPanel({
   activeConversation,
   difficulty,
+  hasIndexedDocuments,
   loading,
   onConversationChange,
   onDifficultyChange,
   onError,
   onLoadingChange,
+  onNavigateToDocuments,
   onRefresh,
   strategy,
   onStrategyChange,
@@ -105,8 +109,9 @@ export default function ChatPanel({
         <div className="card" style={{ minHeight: 340 }}>
           {(activeConversation?.messages || []).length === 0 && (
             <div className="empty-state">
-              <h3>{loading ? "Finding supporting evidence…" : "Start a study conversation"}</h3>
-              <p>{loading ? "Searching your indexed materials and preparing an answer." : "Ask a question grounded in your uploaded study materials. Answers include source citations when evidence is available."}</p>
+              <h3>{loading ? "Finding supporting evidence…" : hasIndexedDocuments ? "Start a study conversation" : "Add study material to get started"}</h3>
+              <p>{loading ? "Searching your indexed materials and preparing an answer." : hasIndexedDocuments ? "Ask a question grounded in your uploaded study materials. Answers include source citations when evidence is available." : "Upload a file or load the built-in sample documents before asking evidence-based questions."}</p>
+              {!hasIndexedDocuments && !loading && <button className="btn secondary" onClick={onNavigateToDocuments}>Open Documents</button>}
             </div>
           )}
           {(activeConversation?.messages || []).map((message) => (

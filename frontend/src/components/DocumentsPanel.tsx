@@ -38,8 +38,9 @@ export default function DocumentsPanel({
       <div className="card">
         {documents.length === 0 ? (
           <div className="empty-state">
-            <h3>No study documents yet</h3>
-            <p>Upload a PDF, DOCX, TXT, CSV, or PPTX file, or load the built-in samples. Indexing runs in the background.</p>
+            <h3>Your document library is empty</h3>
+            <p>Choose course notes with the file picker above, or select <strong>Load Samples</strong> to explore StudyRAG with included materials.</p>
+            <p>After upload, extraction and indexing run in the background; you can follow progress here.</p>
           </div>
         ) : <table>
           <thead><tr><th>Filename</th><th>Status</th><th>Pages</th><th>Chunks</th><th>Actions</th></tr></thead>
