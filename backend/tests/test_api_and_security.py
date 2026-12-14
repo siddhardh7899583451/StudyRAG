@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -138,6 +139,92 @@ class TestStudyRAGAPI(unittest.TestCase):
         self.assertEqual(dash["total_documents"], 3)
         self.assertEqual(dash["indexed_documents"], 3)
         self.assertGreaterEqual(dash["total_questions_asked"], 2)
+
+    def test_document_search_settings_conversation_and_evaluation_routes(self) -> None:
+        samples = self.client.post("/api/documents/load-samples")
+        self.assertEqual(samples.status_code, 200)
+        doc_ids = [doc["id"] for doc in samples.json()["loaded"]]
+        self.assertGreaterEqual(len(doc_ids), 2)
+
+        search = self.client.post(
+            "/api/rag/search",
+            json={"query": "What is virtual memory?", "strategy": "hybrid", "top_k": 3},
+        )
+        self.assertEqual(search.status_code, 200)
+        self.assertGreater(len(search.json()["results"]), 0)
+
+        upload = self.client.post(
+            "/api/documents/upload",
+            files=[("files", ("api_upload.txt", b"API uploads index this local study material.", "text/plain"))],
+            data={"chunk_strategy": "recursive"},
+        )
+        self.assertEqual(upload.status_code, 200)
+        uploaded = upload.json()["uploaded"]
+        self.assertEqual(len(uploaded), 1)
+        uploaded_id = uploaded[0]["id"]
+        self.assertEqual(uploaded[0]["status"], "indexed")
+
+        reindexed = self.client.post(f"/api/documents/{uploaded_id}/reindex")
+        self.assertEqual(reindexed.status_code, 200)
+        self.assertEqual(reindexed.json()["status"], "indexed")
+        deleted = self.client.delete(f"/api/documents/{uploaded_id}")
+        self.assertEqual(deleted.status_code, 200)
+        self.assertTrue(deleted.json()["deleted"])
+
+        conversation = self.client.post(
+            "/api/conversations",
+            json={"title": "Route coverage", "selected_doc_ids": doc_ids[:1]},
+        )
+        self.assertEqual(conversation.status_code, 200)
+        conversation_id = conversation.json()["id"]
+        updated = self.client.put(
+            f"/api/conversations/{conversation_id}/documents",
+            json={"doc_ids": doc_ids[:2]},
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(len(updated.json()["selected_doc_ids"]), 2)
+        self.assertEqual(self.client.get("/api/conversations").status_code, 200)
+        self.assertEqual(self.client.get(f"/api/conversations/{conversation_id}").status_code, 200)
+        self.assertTrue(self.client.delete(f"/api/conversations/{conversation_id}").json()["deleted"])
+
+        settings = self.client.get("/api/settings")
+        self.assertEqual(settings.status_code, 200)
+        updated_settings = self.client.put(
+            "/api/settings",
+            json={
+                "ollama_model": "test-model",
+                "ollama_base_url": "http://127.0.0.1:19999/",
+                "enable_context_compression": False,
+                "retrieval_top_k": 7,
+            },
+        )
+        self.assertEqual(updated_settings.status_code, 200)
+        self.assertEqual(updated_settings.json()["ollama_model"], "test-model")
+        self.assertEqual(updated_settings.json()["ollama_base_url"], "http://127.0.0.1:19999")
+        self.assertEqual(updated_settings.json()["retrieval_top_k"], 7)
+        self.assertFalse(updated_settings.json()["enable_context_compression"])
+
+        rag = self.app.state.container.rag
+        with patch.object(rag, "retrieve", wraps=rag.retrieve) as retrieve:
+            search_default = self.client.post(
+                "/api/rag/search",
+                json={"query": "What is virtual memory?", "strategy": "hybrid"},
+            )
+        self.assertEqual(search_default.status_code, 200)
+        self.assertEqual(retrieve.call_args.kwargs["top_k"], 7)
+
+        with patch.object(rag, "answer", return_value={"answer": "ok", "citations": [], "mode": "test"}) as answer:
+            ask_default = self.client.post("/api/rag/ask", json={"query": "What is virtual memory?"})
+        self.assertEqual(ask_default.status_code, 200)
+        self.assertEqual(answer.call_args.kwargs["top_k"], 7)
+
+        evaluation = self.client.post(
+            "/api/evaluation/run",
+            json={"top_k": 3, "max_items": 5},
+        )
+        self.assertEqual(evaluation.status_code, 200)
+        self.assertEqual(len(evaluation.json()["strategies"]), 4)
+        self.assertEqual(self.client.get("/api/evaluation/runs").status_code, 200)
 
 
 if __name__ == "__main__":
