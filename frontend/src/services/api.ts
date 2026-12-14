@@ -90,6 +90,7 @@ export const api = {
     req<Array<Record<string, unknown>>>(`/api/learning/flashcards?due_only=${dueOnly}`),
   flashcardStats: () => req<{ total: number; mastered: number; due: number }>("/api/learning/flashcards/stats"),
   exportFlashcards: () => downloadFile("/api/learning/flashcards/export", "studyrag-flashcards.csv"),
+  exportFlashcardsAnki: () => downloadFile("/api/learning/flashcards/export/anki", "studyrag-flashcards-anki.txt"),
   reviewFlashcard: (id: string, correct: boolean) =>
     req<Record<string, unknown>>(`/api/learning/flashcards/${id}/review`, { method: "POST", body: JSON.stringify({ correct }) }),
   compareDocuments: (docIds: string[]) =>

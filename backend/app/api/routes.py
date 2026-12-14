@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -349,6 +350,25 @@ def build_router(container: AppContainer) -> APIRouter:
                 "next_review_at", "repetitions",
             ],
             "studyrag-flashcards.csv",
+        )
+
+    @router.get("/api/learning/flashcards/export/anki")
+    def export_flashcards_anki() -> Response:
+        cards = container.db.list_flashcards()
+        output = io.StringIO(newline="")
+        writer = csv.writer(output, delimiter="\t", lineterminator="\n")
+        for card in cards:
+            back = card["back"]
+            citation = card.get("source_citation", "")
+            if citation and citation.casefold() not in back.casefold():
+                back = f"{back}\n\nSource: {citation}"
+            topic_tag = re.sub(r"[^A-Za-z0-9_-]+", "_", card.get("topic", "").strip()).strip("_") or "general"
+            difficulty_tag = re.sub(r"[^A-Za-z0-9_-]+", "_", card.get("difficulty", "").strip()).strip("_") or "beginner"
+            writer.writerow([card["front"], back, f"studyrag topic_{topic_tag} difficulty_{difficulty_tag}"])
+        return Response(
+            content=output.getvalue(),
+            media_type="text/plain; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="studyrag-flashcards-anki.txt"'},
         )
 
     @router.get("/api/learning/flashcards/stats")
