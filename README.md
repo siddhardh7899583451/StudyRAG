@@ -40,10 +40,11 @@ npm ci
 npm run dev
 ```
 
-Python 3.11 or newer and Node.js/npm are required. The Windows `install.bat` and
-`start.bat` scripts are also available; run `install.bat` from the repository
-after activating the virtual environment. GitHub Actions uses Node.js 24 LTS
-and Python 3.11.
+Python 3.11 or newer and Node.js/npm are required. On Windows, run `install.bat`
+once from the repository root to create `.venv`, install dependencies, and create
+`.env`; then run `start.bat` to launch the backend and frontend. The scripts do
+not require manual virtual-environment activation. GitHub Actions uses Node.js
+24 LTS and Python 3.11.
 
 ## Architecture
 
