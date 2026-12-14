@@ -3,9 +3,10 @@
 StudyRAG is a production-grade, 100% free and open-source Retrieval-Augmented Generation (RAG) learning and examination preparation platform. It runs locally on consumer hardware (tested for Windows 11, 8 GB RAM, CPU-compatible) with **zero paid API keys**, using **FastAPI**, **React + TypeScript**, **Sentence Transformers (`all-MiniLM-L6-v2`)**, **ChromaDB**, **BM25**, **Reciprocal Rank Fusion (RRF)**, **SQLite**, and **Ollama (`qwen2.5:1.5b`)** with an **honest extractive fallback** when no LLM is running.
 
 ## Key Capabilities
-- **Document Management**: Upload PDF, DOCX, TXT, CSV, PPTX with magic-byte validation, SHA-256 deduplication, page-number preservation, re-indexing, and full vector+DB cleanup on delete.
+- **Document Management**: Upload PDF, DOCX, TXT, CSV, PPTX with magic-byte validation, SHA-256 deduplication, page-number preservation, background indexing with live status feedback, re-indexing, and full vector+DB cleanup on delete.
 - **Modular RAG Pipeline**: Query rewriting, multi-query expansion, semantic vector search, BM25 keyword search, Reciprocal Rank Fusion (RRF), optional Cross-Encoder reranking, parent-child retrieval, context compression, strict prompt-injection isolation, and insufficient-evidence rejection.
-- **Learning & Exam Prep**: Beginner Mode (4 levels + Mermaid diagrams), Topic Intelligence, Evidence-Backed MCQ Quiz Generator, Mock Examinations (MCQ + short + long answer), Flashcards with mastery tracking, Document Comparison, and Summarization.
+- **Learning & Exam Prep**: Beginner Mode (4 levels + Mermaid diagrams), Topic Intelligence, evidence-backed MCQ Quiz Generator, Mock Examinations (MCQ + short + long answer), cited extractive fallbacks, SM-2-style Flashcard reviews with due/mastery tracking, Document Comparison, and Summarization.
+- **Exports**: Download flashcards and quiz/mock exam results as CSV, or evidence-backed document summaries as Markdown.
 - **Evaluation Framework**: 100-item verified dataset (`evaluation/dataset.json`) comparing `vector`, `bm25`, `hybrid`, and `hybrid_rerank` across Hit Rate, MRR, nDCG, Context Precision/Recall, Faithfulness, Relevancy, and Latency.
 
 ## Installation (Windows)
@@ -56,6 +57,17 @@ Open the frontend URL printed by Vite (normally `http://localhost:5173`). The
 backend API and interactive API documentation are available at
 `http://127.0.0.1:8000` and `http://127.0.0.1:8000/docs`. Uploaded files,
 indexes, and study data are stored locally under `storage/`.
+
+## Reviews and Exports
+
+Flashcards are scheduled for review using a lightweight SM-2-style interval:
+successful reviews gradually increase the interval, while a missed card returns
+to a short review interval. Use **Review due** in the Flashcards panel to focus
+on cards currently due. The panel also shows due and mastered counts.
+
+The interface provides CSV downloads for flashcards, quiz history, and graded
+mock exams, plus a Markdown download of each indexed document's cited key
+points. These exports are generated locally by the backend.
 
 ## Docker
 
