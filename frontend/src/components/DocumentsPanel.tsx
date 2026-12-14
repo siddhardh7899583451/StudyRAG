@@ -51,9 +51,9 @@ export default function DocumentsPanel({
                 <td>
                   <span className={`badge ${document.status === "indexed" ? "ok" : document.status === "error" ? "danger" : "warn"}`}>{document.status}</span>
                   {(document.status === "pending" || document.status === "processing") && (
-                    <div className="progress-copy">{document.extraction_status === "completed" ? "Building search indexes…" : "Extracting document text…"}</div>
+                    <div className="progress-copy" role="status" aria-live="polite">{document.extraction_status === "completed" ? "Building search indexes…" : "Extracting document text…"}</div>
                   )}
-                  {document.error_message && <div>{document.error_message}</div>}
+                  {document.error_message && <div className="progress-copy" role="alert">{document.error_message}</div>}
                 </td>
                 <td>{document.page_count}</td>
                 <td>{document.chunk_count}</td>
