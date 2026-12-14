@@ -129,6 +129,8 @@ input, select, textarea {
 .empty-state { text-align: center; padding: 28px 16px; color: var(--muted); }
 .empty-state h3 { color: var(--text); margin-top: 0; }
 .response-metadata { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+.comparison-section { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 8px; }
+.source-note { color: var(--muted); font-size: 0.82rem; }
 
 .chat-shell {
   display: grid;

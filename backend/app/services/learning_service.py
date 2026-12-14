@@ -416,47 +416,105 @@ class LearningService:
 
     # --- I. Document Comparison ---
     def compare_documents(self, doc_ids: List[str]) -> Dict[str, Any]:
-        if len(doc_ids) < 2:
+        selected_ids = list(dict.fromkeys(doc_ids))
+        if len(selected_ids) < 2:
             raise ValidationError("Select at least 2 documents to compare.")
 
-        docs = [self.db.get_document(did) for did in doc_ids]
-        docs = [d for d in docs if d is not None]
-        if len(docs) < 2:
-            raise ValidationError("One or more selected documents were not found.")
+        docs = [self.db.get_document(did) for did in selected_ids]
+        if any(d is None or d["status"] != "indexed" for d in docs):
+            raise ValidationError("All selected documents must exist and be indexed.")
+        indexed_docs = [d for d in docs if d is not None]
 
         doc_terms: Dict[str, set[str]] = {}
         doc_facts: Dict[str, List[Dict[str, Any]]] = {}
-        for d in docs:
+        for d in indexed_docs:
             chunks = self.db.get_chunks_for_document(d["id"])
             terms = set(self._extract_key_terms([c["content"] for c in chunks], top_n=25))
-            doc_terms[d["filename"]] = terms
-            doc_facts[d["filename"]] = self._collect_facts(chunks, limit=5)
+            doc_terms[d["id"]] = terms
+            doc_facts[d["id"]] = self._collect_facts(chunks, limit=50)
 
-        names = [d["filename"] for d in docs]
-        common = sorted(set.intersection(*(doc_terms[n] for n in names)))[:10]
+        common = sorted(set.intersection(*(doc_terms[d["id"]] for d in indexed_docs)))[:10]
 
         unique_topics: Dict[str, List[str]] = {}
-        for n in names:
-            others = set().union(*(doc_terms[o] for o in names if o != n))
-            unique_topics[n] = sorted(doc_terms[n] - others)[:8]
+        unique_topics_by_document = []
+        differences = []
+        for doc in indexed_docs:
+            doc_id = doc["id"]
+            others = set().union(*(doc_terms[other["id"]] for other in indexed_docs if other["id"] != doc_id))
+            unique_terms = sorted(doc_terms[doc_id] - others)[:8]
+            unique_key = doc["filename"]
+            if unique_key in unique_topics:
+                unique_key = f"{doc['filename']} [{doc_id[:8]}]"
+            unique_topics[unique_key] = unique_terms
+            unique_topics_by_document.append(
+                {"document_id": doc_id, "filename": doc["filename"], "topics": unique_terms}
+            )
+            for term in unique_terms:
+                match = next(
+                    (fact for fact in doc_facts[doc_id] if re.search(rf"\b{re.escape(term)}\b", fact["sentence"], re.IGNORECASE)),
+                    None,
+                )
+                if not match:
+                    continue
+                not_observed = [
+                    {"document_id": other["id"], "filename": other["filename"]}
+                    for other in indexed_docs
+                    if other["id"] != doc_id
+                ]
+                differences.append(
+                    {
+                        "concept": term,
+                        "present_in": [{
+                            "document_id": doc_id,
+                            "filename": doc["filename"],
+                            "statement": match["sentence"],
+                            "citation": match["citation"],
+                        }],
+                        "not_observed_in": not_observed,
+                    }
+                )
 
-        different_explanations = []
-        for term in common[:4]:
-            perspectives = []
-            for n in names:
-                match = next((f for f in doc_facts[n] if term in f["sentence"].lower()), None)
+        similarities = []
+        for term in common:
+            evidence = []
+            for doc in indexed_docs:
+                match = next(
+                    (fact for fact in doc_facts[doc["id"]] if re.search(rf"\b{re.escape(term)}\b", fact["sentence"], re.IGNORECASE)),
+                    None,
+                )
                 if match:
-                    perspectives.append({"document": n, "statement": match["sentence"], "citation": match["citation"]})
-            if len(perspectives) >= 2:
-                different_explanations.append({"concept": term, "perspectives": perspectives})
+                    evidence.append(
+                        {
+                            "document_id": doc["id"],
+                            "filename": doc["filename"],
+                            "statement": match["sentence"],
+                            "citation": match["citation"],
+                        }
+                    )
+            if len(evidence) == len(indexed_docs):
+                similarities.append({"concept": term, "evidence": evidence})
+
+        different_explanations = [
+            {"concept": item["concept"], "perspectives": item["evidence"]}
+            for item in similarities
+            if len({evidence["statement"].casefold() for evidence in item["evidence"]}) > 1
+        ][:4]
 
         return {
-            "documents": names,
+            "documents": [d["filename"] for d in indexed_docs],
+            "document_details": [{"document_id": d["id"], "filename": d["filename"]} for d in indexed_docs],
             "common_concepts": common,
             "unique_or_missing_topics": unique_topics,
+            "unique_topics_by_document": unique_topics_by_document,
+            "similarities": similarities,
+            "differences": differences,
             "different_explanations": different_explanations,
             "conflicts_detected": [],
-            "note": "All comparisons are grounded in extracted document sentences with page citations.",
+            "note": (
+                "Similarities and coverage differences are based on extracted keywords and cited sentences. "
+                "A concept not observed in a document is not proof that the document contains no related material; "
+                "this comparison does not automatically determine contradictions."
+            ),
         }
 
     # --- Document Summarization ---
