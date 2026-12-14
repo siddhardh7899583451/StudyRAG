@@ -29,9 +29,16 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Starting frontend on http://localhost:5173 ...
+echo Starting frontend on http://127.0.0.1:5173 ...
 start "StudyRAG Frontend" /D "%~dp0frontend" cmd.exe /k "npm run dev"
 
-timeout /t 3 /nobreak >nul
-start "" "http://localhost:5173"
+echo Waiting for frontend readiness...
+curl.exe --fail --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused "http://127.0.0.1:5173" >nul
+if errorlevel 1 (
+    echo ERROR: Frontend did not start. Review the StudyRAG Frontend window.
+    pause
+    exit /b 1
+)
+
+start "" "http://127.0.0.1:5173"
 exit /b 0

@@ -6,6 +6,7 @@ from typing import Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from app.api.container import AppContainer, create_container
 from app.api.routes import build_router
@@ -31,6 +32,10 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
         version="1.0.0",
         lifespan=lifespan,
     )
+
+    @app.get("/", include_in_schema=False)
+    def open_studyrag() -> RedirectResponse:
+        return RedirectResponse(url="http://127.0.0.1:5173", status_code=302)
 
     app.add_middleware(
         CORSMiddleware,

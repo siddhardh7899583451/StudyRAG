@@ -33,6 +33,11 @@ class TestStudyRAGAPI(unittest.TestCase):
         self.app = create_app(self.cfg)
         self.client = TestClient(self.app)
 
+    def test_backend_root_redirects_to_frontend(self) -> None:
+        response = self.client.get("/", follow_redirects=False)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["location"], "http://127.0.0.1:5173")
+
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp, ignore_errors=True)
 
