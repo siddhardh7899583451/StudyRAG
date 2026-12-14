@@ -1,0 +1,702 @@
+[
+  {
+    "id": "eval_001",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What does supervised learning train a model on?",
+    "expected_answer": "Labeled input-output pairs with ground-truth target values.",
+    "supporting_evidence": "Supervised learning trains a model on labeled input-output pairs where each training example includes a ground-truth target value."
+  },
+  {
+    "id": "eval_002",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What are two common supervised learning tasks?",
+    "expected_answer": "Classification and regression.",
+    "supporting_evidence": "Common supervised tasks include classification, which predicts discrete categories such as spam detection, and regression, which predicts continuous values such as house prices."
+  },
+  {
+    "id": "eval_003",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What does classification predict?",
+    "expected_answer": "Discrete categories such as spam detection.",
+    "supporting_evidence": "classification, which predicts discrete categories such as spam detection"
+  },
+  {
+    "id": "eval_004",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What does regression predict?",
+    "expected_answer": "Continuous values such as house prices.",
+    "supporting_evidence": "regression, which predicts continuous values such as house prices"
+  },
+  {
+    "id": "eval_005",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "How does unsupervised learning differ from supervised learning?",
+    "expected_answer": "It discovers hidden structure in unlabeled data without predefined target labels.",
+    "supporting_evidence": "Unsupervised learning discovers hidden structure in unlabeled data without predefined target labels"
+  },
+  {
+    "id": "eval_006",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "Which algorithms are mentioned for unsupervised learning and dimensionality reduction?",
+    "expected_answer": "k-means clustering and Principal Component Analysis (PCA).",
+    "supporting_evidence": "using algorithms like k-means clustering and Principal Component Analysis (PCA) for dimensionality reduction"
+  },
+  {
+    "id": "eval_007",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What does the bias-variance tradeoff balance?",
+    "expected_answer": "Model underfitting and overfitting.",
+    "supporting_evidence": "The bias-variance tradeoff describes the balance between model underfitting and overfitting."
+  },
+  {
+    "id": "eval_008",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "When does high bias occur?",
+    "expected_answer": "When an overly simple model misses important patterns and underfits both training and test sets.",
+    "supporting_evidence": "High bias occurs when an overly simple model, such as linear regression on nonlinear data, misses important patterns and underfits both training and test sets."
+  },
+  {
+    "id": "eval_009",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "When does high variance occur?",
+    "expected_answer": "When an overly complex model memorizes noise and generalizes poorly on unseen test data.",
+    "supporting_evidence": "High variance occurs when an overly complex model memorizes noise in the training data, achieving near-zero training error but poor generalization on unseen test data."
+  },
+  {
+    "id": "eval_010",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "How do L1 (Lasso) and L2 (Ridge) regularization reduce overfitting?",
+    "expected_answer": "They add a penalty term to the loss function to constrain model weights.",
+    "supporting_evidence": "Regularization techniques such as L1 (Lasso) and L2 (Ridge) add a penalty term to the loss function to constrain model weights and reduce overfitting."
+  },
+  {
+    "id": "eval_011",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What is k-fold cross-validation used for?",
+    "expected_answer": "Estimating generalization performance by partitioning data into k subsets and rotating the validation fold.",
+    "supporting_evidence": "Cross-validation, particularly k-fold cross-validation, estimates generalization performance by partitioning data into k subsets and rotating the validation fold."
+  },
+  {
+    "id": "eval_012",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What does gradient descent minimize?",
+    "expected_answer": "A differentiable loss function by updating parameters opposite the gradient.",
+    "supporting_evidence": "Gradient descent is an iterative optimization algorithm that minimizes a differentiable loss function by updating parameters in the opposite direction of the gradient."
+  },
+  {
+    "id": "eval_013",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What happens if the learning rate in gradient descent is too large or too small?",
+    "expected_answer": "Too large causes divergence; too small slows convergence.",
+    "supporting_evidence": "too large a learning rate causes divergence, while too small a learning rate slows convergence"
+  },
+  {
+    "id": "eval_014",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "How does Stochastic Gradient Descent (SGD) update weights?",
+    "expected_answer": "Using a single sample or mini-batch per step.",
+    "supporting_evidence": "Stochastic Gradient Descent (SGD) updates weights using a single sample or mini-batch per step, introducing beneficial noise that helps escape shallow local minima."
+  },
+  {
+    "id": "eval_015",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What does the Adam optimizer combine?",
+    "expected_answer": "Momentum with adaptive per-parameter learning rates using first and second moment estimates.",
+    "supporting_evidence": "Adam optimizer combines momentum with adaptive per-parameter learning rates using first and second moment estimates of the gradients."
+  },
+  {
+    "id": "eval_016",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What impurity metrics do decision trees use to partition feature space?",
+    "expected_answer": "Gini impurity or Shannon entropy (information gain).",
+    "supporting_evidence": "Decision trees partition feature space recursively using impurity metrics such as Gini impurity or Shannon entropy (information gain)."
+  },
+  {
+    "id": "eval_017",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "Why are single decision trees risky, and how do Random Forests address it?",
+    "expected_answer": "Single trees have high variance; Random Forests use bagging and random feature subsampling.",
+    "supporting_evidence": "Because single decision trees are prone to high variance, Random Forests build an ensemble of trees using bootstrap aggregating (bagging) and random feature subsampling at each split."
+  },
+  {
+    "id": "eval_018",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "How do Gradient Boosting Machines like XGBoost and LightGBM build trees?",
+    "expected_answer": "Sequentially, where each new tree corrects residual errors of the previous ensemble.",
+    "supporting_evidence": "Gradient Boosting Machines, including XGBoost and LightGBM, build trees sequentially where each new tree corrects the residual errors of the previous ensemble."
+  },
+  {
+    "id": "eval_019",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "Why can classification accuracy be misleading?",
+    "expected_answer": "On imbalanced datasets.",
+    "supporting_evidence": "Accuracy measures the fraction of total predictions that are correct, but it can be misleading on imbalanced datasets."
+  },
+  {
+    "id": "eval_020",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "How is precision defined?",
+    "expected_answer": "Ratio of true positives to all predicted positives.",
+    "supporting_evidence": "Precision is the ratio of true positives to all predicted positives, measuring how reliable positive predictions are."
+  },
+  {
+    "id": "eval_021",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "How is recall (sensitivity) defined?",
+    "expected_answer": "Ratio of true positives to all actual positives.",
+    "supporting_evidence": "Recall (sensitivity) is the ratio of true positives to all actual positives, measuring how completely the model captures positive cases."
+  },
+  {
+    "id": "eval_022",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What is the F1 score?",
+    "expected_answer": "The harmonic mean of precision and recall.",
+    "supporting_evidence": "The F1 score is the harmonic mean of precision and recall, providing a balanced single metric when both false positives and false negatives matter."
+  },
+  {
+    "id": "eval_023",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What does ROC-AUC evaluate?",
+    "expected_answer": "Ranking performance across all classification thresholds by plotting TPR against FPR.",
+    "supporting_evidence": "ROC-AUC evaluates ranking performance across all classification thresholds by plotting true positive rate against false positive rate."
+  },
+  {
+    "id": "eval_024",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What layers make up a Multilayer Perceptron (MLP)?",
+    "expected_answer": "Input, hidden, and output layers connected by learned weights and nonlinear activations.",
+    "supporting_evidence": "Multilayer Perceptrons (MLPs) consist of input, hidden, and output layers connected by learned weights and nonlinear activation functions such as ReLU, sigmoid, or GELU."
+  },
+  {
+    "id": "eval_025",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "Which nonlinear activation functions are listed for MLPs?",
+    "expected_answer": "ReLU, sigmoid, or GELU.",
+    "supporting_evidence": "nonlinear activation functions such as ReLU, sigmoid, or GELU"
+  },
+  {
+    "id": "eval_026",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "How does backpropagation compute gradients?",
+    "expected_answer": "Using the chain rule of calculus.",
+    "supporting_evidence": "Backpropagation computes gradients of the loss with respect to every weight using the chain rule of calculus."
+  },
+  {
+    "id": "eval_027",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What do Transformer architectures replace recurrence with?",
+    "expected_answer": "Self-attention mechanisms for parallel token attention.",
+    "supporting_evidence": "Transformer architectures replace recurrence with self-attention mechanisms, allowing every token in a sequence to attend to every other token in parallel."
+  },
+  {
+    "id": "eval_028",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "Why does scaled dot-product attention divide by the square root of the key dimension?",
+    "expected_answer": "To stabilize gradients.",
+    "supporting_evidence": "Scaled dot-product attention computes relevance weights using queries, keys, and values divided by the square root of the key dimension to stabilize gradients."
+  },
+  {
+    "id": "eval_029",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What is L1 regularization also called?",
+    "expected_answer": "Lasso.",
+    "supporting_evidence": "L1 (Lasso)"
+  },
+  {
+    "id": "eval_030",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What is L2 regularization also called?",
+    "expected_answer": "Ridge.",
+    "supporting_evidence": "L2 (Ridge)"
+  },
+  {
+    "id": "eval_031",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What does bagging stand for in Random Forests?",
+    "expected_answer": "Bootstrap aggregating.",
+    "supporting_evidence": "bootstrap aggregating (bagging)"
+  },
+  {
+    "id": "eval_032",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "Name two Gradient Boosting frameworks mentioned in the notes.",
+    "expected_answer": "XGBoost and LightGBM.",
+    "supporting_evidence": "Gradient Boosting Machines, including XGBoost and LightGBM"
+  },
+  {
+    "id": "eval_033",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What does PCA stand for?",
+    "expected_answer": "Principal Component Analysis.",
+    "supporting_evidence": "Principal Component Analysis (PCA)"
+  },
+  {
+    "id": "eval_034",
+    "source_document": "machine_learning_fundamentals.txt",
+    "question": "What components are used in scaled dot-product attention?",
+    "expected_answer": "Queries, keys, and values.",
+    "supporting_evidence": "computes relevance weights using queries, keys, and values"
+  },
+  {
+    "id": "eval_035",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What is an operating system process?",
+    "expected_answer": "An independent program in execution with its own virtual address space, file descriptors, and execution state.",
+    "supporting_evidence": "An operating system process is an independent program in execution with its own virtual address space, file descriptors, and execution state."
+  },
+  {
+    "id": "eval_036",
+    "source_document": "operating_systems_memory.txt",
+    "question": "How does a thread differ from a process?",
+    "expected_answer": "A thread shares the process heap and resources while keeping its own stack and program counter.",
+    "supporting_evidence": "A thread is a lightweight unit of execution within a process that shares the process's heap memory and resources while maintaining its own stack and program counter."
+  },
+  {
+    "id": "eval_037",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What happens during a context switch?",
+    "expected_answer": "CPU registers and state of the running task are saved and the next task's state is restored.",
+    "supporting_evidence": "Context switching saves the CPU registers and state of the running process or thread and restores the state of the next scheduled task."
+  },
+  {
+    "id": "eval_038",
+    "source_document": "operating_systems_memory.txt",
+    "question": "Name four CPU scheduling algorithms mentioned in the OS notes.",
+    "expected_answer": "FCFS, SJF, Round Robin, and Multilevel Feedback Queues (MLFQ).",
+    "supporting_evidence": "Common CPU scheduling algorithms include First-Come First-Served (FCFS), Shortest Job First (SJF), Round Robin with a fixed time quantum, and Multilevel Feedback Queues (MLFQ)"
+  },
+  {
+    "id": "eval_039",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does Multilevel Feedback Queues (MLFQ) balance?",
+    "expected_answer": "Responsiveness and throughput.",
+    "supporting_evidence": "Multilevel Feedback Queues (MLFQ) that balance responsiveness and throughput"
+  },
+  {
+    "id": "eval_040",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does virtual memory decouple?",
+    "expected_answer": "A process's logical address space from physical RAM.",
+    "supporting_evidence": "Virtual memory decouples a process's logical address space from physical RAM, enabling isolation, memory protection, and execution of programs larger than physical memory."
+  },
+  {
+    "id": "eval_041",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What is the typical page size on x86 systems?",
+    "expected_answer": "4 KB.",
+    "supporting_evidence": "Paging divides virtual memory into fixed-size pages and physical memory into frames of identical size, typically 4 KB on x86 systems."
+  },
+  {
+    "id": "eval_042",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does a page table map?",
+    "expected_answer": "Virtual page numbers to physical frame numbers.",
+    "supporting_evidence": "A page table maps virtual page numbers to physical frame numbers"
+  },
+  {
+    "id": "eval_043",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What is the purpose of the Translation Lookaside Buffer (TLB)?",
+    "expected_answer": "Caches recent virtual-to-physical translations in fast hardware memory.",
+    "supporting_evidence": "the Translation Lookaside Buffer (TLB) caches recent translations in fast hardware associative memory to avoid extra RAM lookups."
+  },
+  {
+    "id": "eval_044",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What triggers a page fault?",
+    "expected_answer": "Accessing a virtual page not currently in physical RAM.",
+    "supporting_evidence": "When a process accesses a virtual page not currently in physical RAM, the hardware raises a page fault, prompting the OS to load the page from secondary storage."
+  },
+  {
+    "id": "eval_045",
+    "source_document": "operating_systems_memory.txt",
+    "question": "How does Belady's Optimal page replacement algorithm work?",
+    "expected_answer": "Evicts the page that will not be used for the longest time in the future.",
+    "supporting_evidence": "Belady's Optimal algorithm evicts the page that will not be used for the longest time in the future, serving as a theoretical lower bound on page faults."
+  },
+  {
+    "id": "eval_046",
+    "source_document": "operating_systems_memory.txt",
+    "question": "How does Least Recently Used (LRU) page replacement work?",
+    "expected_answer": "Evicts the page not accessed for the longest period.",
+    "supporting_evidence": "Least Recently Used (LRU) evicts the page that has not been accessed for the longest period, approximating optimal behavior using temporal locality."
+  },
+  {
+    "id": "eval_047",
+    "source_document": "operating_systems_memory.txt",
+    "question": "How does the Clock (second-chance) algorithm approximate LRU?",
+    "expected_answer": "Using a circular buffer and a single reference bit per page.",
+    "supporting_evidence": "The Clock (second-chance) algorithm approximates LRU efficiently using a circular buffer and a single reference bit per page."
+  },
+  {
+    "id": "eval_048",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What is thrashing in operating systems?",
+    "expected_answer": "Spending more time swapping pages between RAM and disk than executing useful instructions.",
+    "supporting_evidence": "Thrashing occurs when a system spends more time swapping pages between RAM and disk than executing useful instructions, often mitigated by working-set tracking."
+  },
+  {
+    "id": "eval_049",
+    "source_document": "operating_systems_memory.txt",
+    "question": "How is thrashing often mitigated?",
+    "expected_answer": "By working-set tracking.",
+    "supporting_evidence": "often mitigated by working-set tracking"
+  },
+  {
+    "id": "eval_050",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What is a deadlock?",
+    "expected_answer": "A permanent blocking state where processes hold resources while waiting for each other in a cycle.",
+    "supporting_evidence": "A deadlock is a permanent blocking state where a set of processes each holds a resource and waits for a resource held by another process in the cycle."
+  },
+  {
+    "id": "eval_051",
+    "source_document": "operating_systems_memory.txt",
+    "question": "List Coffman's four necessary conditions for deadlock.",
+    "expected_answer": "Mutual exclusion, hold and wait, no preemption, and circular wait.",
+    "supporting_evidence": "Coffman's four necessary conditions for deadlock are mutual exclusion, hold and wait, no preemption, and circular wait."
+  },
+  {
+    "id": "eval_052",
+    "source_document": "operating_systems_memory.txt",
+    "question": "Name three synchronization primitives that protect critical sections.",
+    "expected_answer": "Mutex locks, semaphores, and condition variables.",
+    "supporting_evidence": "Synchronization primitives such as mutex locks, semaphores, and condition variables protect critical sections against race conditions."
+  },
+  {
+    "id": "eval_053",
+    "source_document": "operating_systems_memory.txt",
+    "question": "How does Banker's algorithm prevent deadlocks?",
+    "expected_answer": "By checking whether granting a resource request leaves the system in a safe state.",
+    "supporting_evidence": "Banker's algorithm prevents deadlocks by checking whether granting a resource request leaves the system in a safe state."
+  },
+  {
+    "id": "eval_054",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does FCFS stand for in CPU scheduling?",
+    "expected_answer": "First-Come First-Served.",
+    "supporting_evidence": "First-Come First-Served (FCFS)"
+  },
+  {
+    "id": "eval_055",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does SJF stand for in CPU scheduling?",
+    "expected_answer": "Shortest Job First.",
+    "supporting_evidence": "Shortest Job First (SJF)"
+  },
+  {
+    "id": "eval_056",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does Round Robin scheduling use?",
+    "expected_answer": "A fixed time quantum.",
+    "supporting_evidence": "Round Robin with a fixed time quantum"
+  },
+  {
+    "id": "eval_057",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does a thread share with other threads in the same process?",
+    "expected_answer": "The process's heap memory and resources.",
+    "supporting_evidence": "shares the process's heap memory and resources"
+  },
+  {
+    "id": "eval_058",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does each thread maintain independently?",
+    "expected_answer": "Its own stack and program counter.",
+    "supporting_evidence": "maintaining its own stack and program counter"
+  },
+  {
+    "id": "eval_059",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does TLB stand for?",
+    "expected_answer": "Translation Lookaside Buffer.",
+    "supporting_evidence": "Translation Lookaside Buffer (TLB)"
+  },
+  {
+    "id": "eval_060",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What hardware structure caches recent page translations?",
+    "expected_answer": "Translation Lookaside Buffer (TLB).",
+    "supporting_evidence": "Translation Lookaside Buffer (TLB) caches recent translations in fast hardware associative memory"
+  },
+  {
+    "id": "eval_061",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does LRU approximate using temporal locality?",
+    "expected_answer": "Optimal page replacement behavior.",
+    "supporting_evidence": "approximating optimal behavior using temporal locality"
+  },
+  {
+    "id": "eval_062",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does a page table translate?",
+    "expected_answer": "Virtual page numbers into physical frame numbers.",
+    "supporting_evidence": "page table maps virtual page numbers to physical frame numbers"
+  },
+  {
+    "id": "eval_063",
+    "source_document": "operating_systems_memory.txt",
+    "question": "Which algorithm serves as a theoretical lower bound on page faults?",
+    "expected_answer": "Belady's Optimal algorithm.",
+    "supporting_evidence": "Belady's Optimal algorithm evicts the page that will not be used for the longest time in the future, serving as a theoretical lower bound on page faults."
+  },
+  {
+    "id": "eval_064",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What do synchronization primitives protect against?",
+    "expected_answer": "Race conditions in critical sections.",
+    "supporting_evidence": "protect critical sections against race conditions"
+  },
+  {
+    "id": "eval_065",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What are physical memory divisions in paging called?",
+    "expected_answer": "Frames.",
+    "supporting_evidence": "divides virtual memory into fixed-size pages and physical memory into frames of identical size"
+  },
+  {
+    "id": "eval_066",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does virtual memory enable for programs larger than RAM?",
+    "expected_answer": "Execution of programs larger than physical memory.",
+    "supporting_evidence": "enabling isolation, memory protection, and execution of programs larger than physical memory"
+  },
+  {
+    "id": "eval_067",
+    "source_document": "operating_systems_memory.txt",
+    "question": "What does the OS do when a page fault occurs?",
+    "expected_answer": "Loads the missing page from secondary storage.",
+    "supporting_evidence": "prompting the OS to load the page from secondary storage"
+  },
+  {
+    "id": "eval_068",
+    "source_document": "database_systems_indexing.txt",
+    "question": "How does a relational database organize data?",
+    "expected_answer": "Into tables (relations) of rows (tuples) and columns (attributes).",
+    "supporting_evidence": "A relational database organizes data into tables (relations) consisting of rows (tuples) and columns (attributes)"
+  },
+  {
+    "id": "eval_069",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What do primary keys and foreign keys do?",
+    "expected_answer": "Primary keys uniquely identify tuples; foreign keys enforce referential integrity.",
+    "supporting_evidence": "where primary keys uniquely identify each tuple and foreign keys enforce referential integrity across tables."
+  },
+  {
+    "id": "eval_070",
+    "source_document": "database_systems_indexing.txt",
+    "question": "Why is database normalization used?",
+    "expected_answer": "To reduce data redundancy and update anomalies.",
+    "supporting_evidence": "Normalization reduces data redundancy and update anomalies through progressive normal forms."
+  },
+  {
+    "id": "eval_071",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does First Normal Form (1NF) require?",
+    "expected_answer": "Atomic attribute values with no repeating groups.",
+    "supporting_evidence": "First Normal Form (1NF) requires atomic attribute values with no repeating groups."
+  },
+  {
+    "id": "eval_072",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does Second Normal Form (2NF) eliminate?",
+    "expected_answer": "Partial dependencies on a composite primary key.",
+    "supporting_evidence": "Second Normal Form (2NF) eliminates partial dependencies on a composite primary key."
+  },
+  {
+    "id": "eval_073",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does Third Normal Form (3NF) remove?",
+    "expected_answer": "Transitive dependencies.",
+    "supporting_evidence": "Third Normal Form (3NF) removes transitive dependencies so that non-key attributes depend only on the key, the whole key, and nothing but the key."
+  },
+  {
+    "id": "eval_074",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What do the ACID properties stand for?",
+    "expected_answer": "Atomicity, Consistency, Isolation, and Durability.",
+    "supporting_evidence": "ACID properties: Atomicity ensures all-or-nothing execution, Consistency preserves database invariants, Isolation prevents concurrent transactions from interfering, and Durability guarantees committed data survives crashes via Write-Ahead Logging (WAL)."
+  },
+  {
+    "id": "eval_075",
+    "source_document": "database_systems_indexing.txt",
+    "question": "How does Durability guarantee committed data survives crashes?",
+    "expected_answer": "Via Write-Ahead Logging (WAL).",
+    "supporting_evidence": "Durability guarantees committed data survives crashes via Write-Ahead Logging (WAL)."
+  },
+  {
+    "id": "eval_076",
+    "source_document": "database_systems_indexing.txt",
+    "question": "List the four SQL isolation levels mentioned.",
+    "expected_answer": "Read Uncommitted, Read Committed, Repeatable Read, and Serializable.",
+    "supporting_evidence": "Isolation levels trade concurrency for anomaly protection: Read Uncommitted, Read Committed, Repeatable Read, and Serializable."
+  },
+  {
+    "id": "eval_077",
+    "source_document": "database_systems_indexing.txt",
+    "question": "How does Two-Phase Locking (2PL) guarantee conflict serializability?",
+    "expected_answer": "Acquires all locks in a growing phase before releasing any in a shrinking phase.",
+    "supporting_evidence": "Two-Phase Locking (2PL) acquires all locks in a growing phase before releasing any in a shrinking phase to guarantee conflict serializability."
+  },
+  {
+    "id": "eval_078",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What advantage does Multi-Version Concurrency Control (MVCC) provide?",
+    "expected_answer": "Readers access consistent snapshots without blocking writers.",
+    "supporting_evidence": "Multi-Version Concurrency Control (MVCC) allows readers to access consistent snapshots without blocking writers."
+  },
+  {
+    "id": "eval_079",
+    "source_document": "database_systems_indexing.txt",
+    "question": "How does a B+Tree index store keys and pointers?",
+    "expected_answer": "Balanced sorted keys in internal nodes and data pointers in linked leaf nodes.",
+    "supporting_evidence": "A B+Tree index maintains balanced sorted keys in internal nodes and stores data pointers (or records) in linked leaf nodes, supporting both fast equality lookups and efficient range queries in O(log n) time."
+  },
+  {
+    "id": "eval_080",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What is the time complexity of B+Tree lookups?",
+    "expected_answer": "O(log n).",
+    "supporting_evidence": "supporting both fast equality lookups and efficient range queries in O(log n) time"
+  },
+  {
+    "id": "eval_081",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What are the pros and cons of hash indexes?",
+    "expected_answer": "O(1) average equality lookups, but no support for range scans.",
+    "supporting_evidence": "Hash indexes map search keys to buckets using a hash function, providing O(1) average-case equality lookups but no support for range scans."
+  },
+  {
+    "id": "eval_082",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What is a covering index?",
+    "expected_answer": "An index that includes all columns required by a query in the leaf, enabling index-only scans.",
+    "supporting_evidence": "Covering indexes include all columns required by a query directly in the index leaf, enabling index-only scans without visiting the heap table."
+  },
+  {
+    "id": "eval_083",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What steps does a relational query optimizer perform?",
+    "expected_answer": "Parses SQL into a logical plan, estimates cardinality, and picks a physical execution plan.",
+    "supporting_evidence": "A relational query optimizer parses SQL into a logical plan, estimates cardinality using table statistics, and chooses a physical execution plan such as nested-loop join, hash join, or sort-merge join."
+  },
+  {
+    "id": "eval_084",
+    "source_document": "database_systems_indexing.txt",
+    "question": "Name three physical join algorithms mentioned.",
+    "expected_answer": "Nested-loop join, hash join, and sort-merge join.",
+    "supporting_evidence": "physical execution plan such as nested-loop join, hash join, or sort-merge join"
+  },
+  {
+    "id": "eval_085",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What do hybrid AI databases combine?",
+    "expected_answer": "Structured relational metadata with dense vector indexes and inverted keyword indexes.",
+    "supporting_evidence": "hybrid databases combine structured relational metadata in SQLite or PostgreSQL with dense vector indexes (such as HNSW in ChromaDB) and inverted keyword indexes (such as BM25)."
+  },
+  {
+    "id": "eval_086",
+    "source_document": "database_systems_indexing.txt",
+    "question": "Why is Reciprocal Rank Fusion (RRF) useful in hybrid search?",
+    "expected_answer": "It merges vector and keyword ranked lists without requiring score calibration.",
+    "supporting_evidence": "Reciprocal Rank Fusion (RRF) merges ranked lists from semantic vector search and lexical keyword search without requiring score calibration."
+  },
+  {
+    "id": "eval_087",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does WAL stand for in databases?",
+    "expected_answer": "Write-Ahead Logging.",
+    "supporting_evidence": "Write-Ahead Logging (WAL)"
+  },
+  {
+    "id": "eval_088",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does MVCC stand for?",
+    "expected_answer": "Multi-Version Concurrency Control.",
+    "supporting_evidence": "Multi-Version Concurrency Control (MVCC)"
+  },
+  {
+    "id": "eval_089",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does 2PL stand for?",
+    "expected_answer": "Two-Phase Locking.",
+    "supporting_evidence": "Two-Phase Locking (2PL)"
+  },
+  {
+    "id": "eval_090",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does Atomicity ensure in ACID?",
+    "expected_answer": "All-or-nothing execution.",
+    "supporting_evidence": "Atomicity ensures all-or-nothing execution"
+  },
+  {
+    "id": "eval_091",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does Consistency preserve in ACID?",
+    "expected_answer": "Database invariants.",
+    "supporting_evidence": "Consistency preserves database invariants"
+  },
+  {
+    "id": "eval_092",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does Isolation prevent in ACID?",
+    "expected_answer": "Concurrent transactions from interfering.",
+    "supporting_evidence": "Isolation prevents concurrent transactions from interfering"
+  },
+  {
+    "id": "eval_093",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What are rows and columns called in the relational model?",
+    "expected_answer": "Tuples and attributes.",
+    "supporting_evidence": "rows (tuples) and columns (attributes)"
+  },
+  {
+    "id": "eval_094",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What vector index algorithm is mentioned for ChromaDB?",
+    "expected_answer": "HNSW.",
+    "supporting_evidence": "dense vector indexes (such as HNSW in ChromaDB)"
+  },
+  {
+    "id": "eval_095",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What inverted keyword index is mentioned for hybrid databases?",
+    "expected_answer": "BM25.",
+    "supporting_evidence": "inverted keyword indexes (such as BM25)"
+  },
+  {
+    "id": "eval_096",
+    "source_document": "database_systems_indexing.txt",
+    "question": "How do covering indexes avoid visiting the heap table?",
+    "expected_answer": "By enabling index-only scans.",
+    "supporting_evidence": "enabling index-only scans without visiting the heap table"
+  },
+  {
+    "id": "eval_097",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What does a query optimizer use to estimate cardinality?",
+    "expected_answer": "Table statistics.",
+    "supporting_evidence": "estimates cardinality using table statistics"
+  },
+  {
+    "id": "eval_098",
+    "source_document": "database_systems_indexing.txt",
+    "question": "What are the two phases of 2PL?",
+    "expected_answer": "Growing phase and shrinking phase.",
+    "supporting_evidence": "growing phase before releasing any in a shrinking phase"
+  },
+  {
+    "id": "eval_099",
+    "source_document": "database_systems_indexing.txt",
+    "question": "Which index type supports efficient range queries?",
+    "expected_answer": "B+Tree index.",
+    "supporting_evidence": "A B+Tree index maintains balanced sorted keys in internal nodes and stores data pointers (or records) in linked leaf nodes, supporting both fast equality lookups and efficient range queries"
+  },
+  {
+    "id": "eval_100",
+    "source_document": "database_systems_indexing.txt",
+    "question": "Which index type does NOT support range scans?",
+    "expected_answer": "Hash indexes.",
+    "supporting_evidence": "Hash indexes map search keys to buckets using a hash function, providing O(1) average-case equality lookups but no support for range scans."
+  }
+]

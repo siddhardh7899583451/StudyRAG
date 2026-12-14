@@ -1,0 +1,97 @@
+"""Central configuration management for StudyRAG (100% local & free)."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import List
+from pydantic import BaseModel, Field
+
+
+BASE_DIR = Path(__file__).resolve().parents[3]  # StudyRAG/
+
+
+def _parse_env_file(env_path: Path) -> None:
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        os.environ.setdefault(key.strip(), val.strip())
+
+
+_parse_env_file(BASE_DIR / ".env")
+
+
+class Settings(BaseModel):
+    app_name: str = Field(default_factory=lambda: os.getenv("APP_NAME", "StudyRAG"))
+    app_env: str = Field(default_factory=lambda: os.getenv("APP_ENV", "development"))
+    app_host: str = Field(default_factory=lambda: os.getenv("APP_HOST", "127.0.0.1"))
+    app_port: int = Field(default_factory=lambda: int(os.getenv("APP_PORT", "8000")))
+    log_level: str = Field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO"))
+
+    storage_dir: Path = Field(
+        default_factory=lambda: Path(os.getenv("STORAGE_DIR", str(BASE_DIR / "storage"))).resolve()
+    )
+    upload_dir: Path = Field(
+        default_factory=lambda: Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "storage" / "uploads"))).resolve()
+    )
+    vector_dir: Path = Field(
+        default_factory=lambda: Path(os.getenv("VECTOR_DIR", str(BASE_DIR / "storage" / "vectors"))).resolve()
+    )
+    bm25_dir: Path = Field(
+        default_factory=lambda: Path(os.getenv("BM25_DIR", str(BASE_DIR / "storage" / "bm25"))).resolve()
+    )
+    db_path: Path = Field(
+        default_factory=lambda: Path(os.getenv("DB_PATH", str(BASE_DIR / "storage" / "db" / "studyrag.db"))).resolve()
+    )
+
+    max_upload_size_mb: int = Field(default_factory=lambda: int(os.getenv("MAX_UPLOAD_SIZE_MB", "25")))
+    allowed_extensions: List[str] = Field(
+        default_factory=lambda: [
+            ext.strip().lower()
+            for ext in os.getenv("ALLOWED_EXTENSIONS", ".pdf,.docx,.txt,.csv,.pptx").split(",")
+            if ext.strip()
+        ]
+    )
+    rate_limit_requests: int = Field(default_factory=lambda: int(os.getenv("RATE_LIMIT_REQUESTS", "120")))
+    rate_limit_window_seconds: int = Field(default_factory=lambda: int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60")))
+
+    embedding_model: str = Field(default_factory=lambda: os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2"))
+    embedding_device: str = Field(default_factory=lambda: os.getenv("EMBEDDING_DEVICE", "cpu"))
+    vector_backend: str = Field(default_factory=lambda: os.getenv("VECTOR_BACKEND", "auto"))
+
+    chunk_size: int = Field(default_factory=lambda: int(os.getenv("CHUNK_SIZE", "600")))
+    chunk_overlap: int = Field(default_factory=lambda: int(os.getenv("CHUNK_OVERLAP", "100")))
+    parent_chunk_size: int = Field(default_factory=lambda: int(os.getenv("PARENT_CHUNK_SIZE", "1200")))
+    child_chunk_size: int = Field(default_factory=lambda: int(os.getenv("CHILD_CHUNK_SIZE", "300")))
+    retrieval_top_k: int = Field(default_factory=lambda: int(os.getenv("RETRIEVAL_TOP_K", "5")))
+    rrf_k: int = Field(default_factory=lambda: int(os.getenv("RRF_K", "60")))
+    enable_reranker: bool = Field(default_factory=lambda: os.getenv("ENABLE_RERANKER", "false").lower() == "true")
+    reranker_model: str = Field(default_factory=lambda: os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2"))
+    enable_context_compression: bool = Field(
+        default_factory=lambda: os.getenv("ENABLE_CONTEXT_COMPRESSION", "true").lower() == "true"
+    )
+
+    ollama_base_url: str = Field(default_factory=lambda: os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"))
+    ollama_model: str = Field(default_factory=lambda: os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b"))
+    ollama_timeout_seconds: int = Field(default_factory=lambda: int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "45")))
+    max_conversation_turns: int = Field(default_factory=lambda: int(os.getenv("MAX_CONVERSATION_TURNS", "6")))
+    max_context_chars: int = Field(default_factory=lambda: int(os.getenv("MAX_CONTEXT_CHARS", "4500")))
+
+    cors_origins: List[str] = Field(
+        default_factory=lambda: [
+            o.strip()
+            for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+            if o.strip()
+        ]
+    )
+
+    def ensure_directories(self) -> None:
+        for path in [self.storage_dir, self.upload_dir, self.vector_dir, self.bm25_dir, self.db_path.parent]:
+            path.mkdir(parents=True, exist_ok=True)
+
+
+settings = Settings()
+settings.ensure_directories()
