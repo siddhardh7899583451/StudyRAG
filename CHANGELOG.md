@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0] - 2026-12-14
+### Added
+- Queued uploads, sample imports, and re-index requests for background processing, with live document status and processing errors.
+- SM-2-style flashcard scheduling with ease factor, review interval, next review date, due filtering, and mastery counts.
+- CSV exports for flashcards, quiz history, and graded mock exams, plus Markdown exports for document key points.
+
+### Improved
+- Replaced weak learning fallbacks with cited, extractive explanations and clearer term-focused quiz and flashcard prompts while preserving Ollama explanations when useful.
+- Added chat retrieval strategy, generation mode, latency, confidence, model, and citation-count metadata.
+- Added explicit empty and loading feedback across the main panels.
+- Hardened Docker health checks, made the host Ollama URL configurable, and documented the external Ollama and separately run frontend requirements.
+
 ## [1.0.1] - 2026-12-14
 ### Fixed
 - Aligned `DB_PATH` configuration and resolve relative storage paths from the repository root.
