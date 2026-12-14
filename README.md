@@ -31,9 +31,9 @@ ollama pull qwen2.5:1.5b
 cd backend
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
-# In a second terminal, install and start the frontend.
-cd StudyRAG\frontend
-npm install
+# In a second terminal opened at the repository root, install and start the frontend.
+cd frontend
+npm ci
 npm run dev
 ```
 
