@@ -10,14 +10,14 @@ class AskRequest(BaseModel):
     conversation_id: Optional[str] = None
     doc_ids: Optional[List[str]] = None
     strategy: str = "hybrid_rerank"
-    top_k: int = Field(default=5, ge=1, le=20)
+    top_k: Optional[int] = Field(default=None, ge=1, le=20)
     difficulty_level: Optional[str] = None
 
 
 class SearchRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=1000)
     strategy: str = "hybrid_rerank"
-    top_k: int = Field(default=5, ge=1, le=20)
+    top_k: Optional[int] = Field(default=None, ge=1, le=20)
     doc_ids: Optional[List[str]] = None
 
 

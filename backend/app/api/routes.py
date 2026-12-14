@@ -147,7 +147,7 @@ def build_router(container: AppContainer) -> APIRouter:
             result = container.rag.answer(
                 body.query,
                 strategy=body.strategy,
-                top_k=body.top_k,
+                top_k=body.top_k if body.top_k is not None else container.settings.retrieval_top_k,
                 doc_ids=doc_ids,
                 history=history,
                 difficulty_level=body.difficulty_level,
@@ -173,7 +173,7 @@ def build_router(container: AppContainer) -> APIRouter:
             return container.rag.retrieve(
                 body.query,
                 strategy=body.strategy,
-                top_k=body.top_k,
+                top_k=body.top_k if body.top_k is not None else container.settings.retrieval_top_k,
                 doc_ids=body.doc_ids,
                 use_compression=False,
             )

@@ -139,6 +139,41 @@ export default function App() {
     }
   }
 
+  async function handleLoadSettings() {
+    try {
+      const [settings, health] = await Promise.all([api.getSettings(), api.health()]);
+      setSettingsData(settings);
+      setHealthData(health);
+    } catch (e) {
+      setStatusMsg((e as Error).message);
+    }
+  }
+
+  async function handleSaveSettings() {
+    const retrievalTopK = Number(settingsData.retrieval_top_k);
+    if (!Number.isInteger(retrievalTopK) || retrievalTopK < 1 || retrievalTopK > 20) {
+      setStatusMsg("Retrieval top K must be an integer between 1 and 20.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const updated = await api.updateSettings({
+        ollama_model: String(settingsData.ollama_model ?? ""),
+        ollama_base_url: String(settingsData.ollama_base_url ?? ""),
+        enable_reranker: Boolean(settingsData.enable_reranker),
+        enable_context_compression: Boolean(settingsData.enable_context_compression),
+        retrieval_top_k: retrievalTopK,
+      });
+      setSettingsData(updated);
+      setStatusMsg("Settings saved.");
+    } catch (e) {
+      setStatusMsg((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const navItems: Array<[Tab, string]> = [
     ["dashboard", "Dashboard"],
     ["documents", "Documents"],
@@ -164,10 +199,7 @@ export default function App() {
               setTab(key);
               if (key === "learn") api.topics().then(setTopicsList).catch(() => {});
               if (key === "flashcards") api.listFlashcards().then(setCards).catch(() => {});
-              if (key === "settings") {
-                api.getSettings().then(setSettingsData).catch(() => {});
-                api.health().then(setHealthData).catch(() => {});
-              }
+              if (key === "settings") handleLoadSettings();
             }}
           >
             {label}
@@ -473,6 +505,49 @@ export default function App() {
           <>
             <h2>System Settings & Health</h2>
             <div className="card">
+              <label>
+                Ollama model
+                <input
+                  value={String(settingsData.ollama_model ?? "")}
+                  onChange={(e) => setSettingsData({ ...settingsData, ollama_model: e.target.value })}
+                />
+              </label>
+              <label>
+                Ollama base URL
+                <input
+                  value={String(settingsData.ollama_base_url ?? "")}
+                  onChange={(e) => setSettingsData({ ...settingsData, ollama_base_url: e.target.value })}
+                />
+              </label>
+              <label>
+                Retrieval top K (1-20)
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={String(settingsData.retrieval_top_k ?? 5)}
+                  onChange={(e) => setSettingsData({ ...settingsData, retrieval_top_k: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settingsData.enable_reranker)}
+                  onChange={(e) => setSettingsData({ ...settingsData, enable_reranker: e.target.checked })}
+                />
+                Enable reranker
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settingsData.enable_context_compression)}
+                  onChange={(e) => setSettingsData({ ...settingsData, enable_context_compression: e.target.checked })}
+                />
+                Enable context compression
+              </label>
+              <button className="btn" onClick={handleSaveSettings} disabled={loading}>
+                Save settings
+              </button>
               <pre style={{ whiteSpace: "pre-wrap" }}>{JSON.stringify({ health: healthData, settings: settingsData }, null, 2)}</pre>
             </div>
           </>
