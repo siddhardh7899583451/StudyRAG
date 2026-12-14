@@ -162,7 +162,7 @@ export default function App() {
 
       <main className="main">
         {statusMsg && (
-          <div className="alert row" style={{ justifyContent: "space-between" }}>
+          <div className="alert row" role="status" aria-live="polite" style={{ justifyContent: "space-between" }}>
             <span>{statusMsg}</span>
             <button className="btn secondary" onClick={() => setStatusMsg("")}>Dismiss</button>
           </div>

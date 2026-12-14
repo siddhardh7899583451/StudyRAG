@@ -11,15 +11,18 @@ export default function SettingsPanel({ active, onError, onMessage }: SettingsPa
   const [settings, setSettings] = useState<Record<string, unknown>>({});
   const [health, setHealth] = useState<Record<string, unknown>>({});
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(false);
 
   useEffect(() => {
     if (!active) return;
+    setInitialLoading(true);
     Promise.all([api.getSettings(), api.health()])
       .then(([settingsData, healthData]) => {
         setSettings(settingsData);
         setHealth(healthData);
       })
-      .catch(onError);
+      .catch(onError)
+      .finally(() => setInitialLoading(false));
   }, [active]);
 
   async function handleSave() {
@@ -50,6 +53,7 @@ export default function SettingsPanel({ active, onError, onMessage }: SettingsPa
   return (
     <>
       <h2>System Settings & Health</h2>
+      {initialLoading && <div className="card empty-state" role="status">Loading system settings and health…</div>}
       <div className="card settings-form">
         <label>
           Ollama model
@@ -91,7 +95,7 @@ export default function SettingsPanel({ active, onError, onMessage }: SettingsPa
           />
           Enable context compression
         </label>
-        <button className="btn" onClick={handleSave} disabled={loading}>
+        <button className="btn" onClick={handleSave} disabled={loading || initialLoading}>
           {loading ? "Saving..." : "Save settings"}
         </button>
         <pre style={{ whiteSpace: "pre-wrap" }}>{JSON.stringify({ health, settings }, null, 2)}</pre>

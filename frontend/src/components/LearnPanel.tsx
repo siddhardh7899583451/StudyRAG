@@ -21,10 +21,12 @@ export default function LearnPanel({
   const [explainResult, setExplainResult] = useState<Record<string, unknown> | null>(null);
   const [topics, setTopics] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(false);
+  const [topicsLoading, setTopicsLoading] = useState(false);
 
   useEffect(() => {
     if (!active) return;
-    api.topics().then(setTopics).catch(onError);
+    setTopicsLoading(true);
+    api.topics().then(setTopics).catch(onError).finally(() => setTopicsLoading(false));
   }, [active]);
 
   async function handleExplain() {
@@ -80,9 +82,10 @@ export default function LearnPanel({
           <pre style={{ background: "#0f172a", padding: 12, borderRadius: 8 }}>{String(explainResult.mermaid_diagram || "")}</pre>
         </div>
       )}
+      {!explainResult && !loading && <div className="card empty-state"><p>Choose a topic to see a concise explanation grounded in your indexed documents.</p></div>}
       <div className="card">
         <h3>Auto-Identified Topics</h3>
-        {topics.length === 0 ? <p className="empty-state">Upload and index study materials to discover topics.</p> : topics.map((item, index) => (
+        {topicsLoading ? <p className="empty-state" role="status">Finding topics in your indexed materials…</p> : topics.length === 0 ? <p className="empty-state">Upload and index study materials to discover topics.</p> : topics.map((item, index) => (
           <div key={index} style={{ marginBottom: 10 }}>
             <strong>{String(item.topic)}</strong> ({String(item.chunk_count)} chunks) — {String(item.description)}
           </div>

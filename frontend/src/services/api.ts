@@ -55,7 +55,7 @@ export const api = {
   ask: (payload: { query: string; conversation_id?: string; doc_ids?: string[]; strategy?: string; difficulty_level?: string }) =>
     req<AskResponse>("/api/rag/ask", { method: "POST", body: JSON.stringify(payload) }),
   search: (payload: { query: string; strategy?: string; top_k?: number }) =>
-    req<{ results: Array<{ id: string; content: string; metadata: Record<string, unknown>; score?: number; rrf_score?: number }>; latency_ms: number }>(
+    req<{ results: Array<{ id: string; content: string; metadata: Record<string, unknown>; score?: number; rrf_score?: number }>; latency_ms: number; strategy: string }>(
       "/api/rag/search",
       { method: "POST", body: JSON.stringify(payload) }
     ),

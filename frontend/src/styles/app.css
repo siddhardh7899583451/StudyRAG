@@ -128,6 +128,7 @@ input, select, textarea {
 .progress-copy { color: var(--muted); font-size: 0.78rem; margin-top: 5px; }
 .empty-state { text-align: center; padding: 28px 16px; color: var(--muted); }
 .empty-state h3 { color: var(--text); margin-top: 0; }
+.response-metadata { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
 
 .chat-shell {
   display: grid;

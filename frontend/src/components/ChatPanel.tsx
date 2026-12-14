@@ -62,6 +62,8 @@ export default function ChatPanel({
   async function handleNewChat() {
     try {
       const conversation = await api.createConversation("New Session");
+      setCitations([]);
+      setLastMeta(null);
       onConversationChange(conversation);
       await onRefresh();
     } catch (error) {
@@ -73,6 +75,8 @@ export default function ChatPanel({
     if (!activeConversation) return;
     try {
       onConversationChange(await api.clearConversation(activeConversation.id));
+      setCitations([]);
+      setLastMeta(null);
     } catch (error) {
       onError(error);
     }
@@ -99,7 +103,12 @@ export default function ChatPanel({
         </div>
 
         <div className="card" style={{ minHeight: 340 }}>
-          {(activeConversation?.messages || []).length === 0 && <p style={{ color: "var(--muted)" }}>Ask a question grounded in your uploaded study materials.</p>}
+          {(activeConversation?.messages || []).length === 0 && (
+            <div className="empty-state">
+              <h3>{loading ? "Finding supporting evidence…" : "Start a study conversation"}</h3>
+              <p>{loading ? "Searching your indexed materials and preparing an answer." : "Ask a question grounded in your uploaded study materials. Answers include source citations when evidence is available."}</p>
+            </div>
+          )}
           {(activeConversation?.messages || []).map((message) => (
             <div key={message.id} style={{ marginBottom: 14, padding: 10, borderRadius: 8, background: message.role === "user" ? "#0f172a" : "#273449" }}>
               <strong>{message.role === "user" ? "You" : `StudyRAG (${message.mode})`}</strong>
@@ -122,9 +131,15 @@ export default function ChatPanel({
       <div className="card">
         <h3>Evidence & Citations</h3>
         {lastMeta && (
-          <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
-            Confidence: <strong>{lastMeta.confidence}</strong> | Mode: <strong>{lastMeta.mode}</strong> | {lastMeta.retrieval_latency_ms} ms
-          </p>
+          <div className="response-metadata" aria-label="Answer metadata">
+            <span className="badge">Strategy: {lastMeta.retrieval_strategy}</span>
+            <span className={`badge ${lastMeta.mode === "ollama" ? "ok" : "warn"}`}>Mode: {lastMeta.mode}</span>
+            <span className="badge">Citations: {citations.length}</span>
+            <span className="badge">Retrieval: {lastMeta.retrieval_latency_ms ?? "—"} ms</span>
+            <span className="badge">Generation: {lastMeta.generation_latency_ms ?? "—"} ms</span>
+            {lastMeta.mode === "ollama" && <span className="badge">Model: {lastMeta.model}</span>}
+            <span className="badge">Confidence: {lastMeta.confidence}</span>
+          </div>
         )}
         {citations.length === 0 ? <p style={{ color: "var(--muted)" }}>Citations appear here after asking a question.</p> : citations.map((citation) => (
           <div className="citation-item" key={citation.index}>
