@@ -81,6 +81,23 @@ export default function QuizPanel({
     }
   }
 
+  async function handleExportQuizHistory() {
+    try {
+      await api.exportQuizHistory();
+    } catch (error) {
+      onError(error);
+    }
+  }
+
+  async function handleExportExam() {
+    if (!examData) return;
+    try {
+      await api.exportExamResults(String(examData.id));
+    } catch (error) {
+      onError(error);
+    }
+  }
+
   return (
     <>
       <h2>Quiz Generator & Mock Examination</h2>
@@ -94,6 +111,7 @@ export default function QuizPanel({
         </select>
         <button className="btn" onClick={handleGenerateQuiz} disabled={loading || !topic.trim()}>Generate MCQ Quiz</button>
         <button className="btn secondary" onClick={handleGenerateExam} disabled={loading || !topic.trim()}>Generate Mock Exam</button>
+        <button className="btn secondary" onClick={handleExportQuizHistory}>Export quiz results</button>
       </div>
       {quizData && Array.isArray(quizData.questions) && (
         <div className="card">
@@ -134,6 +152,7 @@ export default function QuizPanel({
           ))}
           <button className="btn" onClick={handleSubmitExam} disabled={loading}>Submit Mock Exam</button>
           {examGrade && <p className="alert">Result: {String(examGrade.obtained_marks)} / {String(examGrade.total_marks)} ({String(examGrade.percentage)}%)</p>}
+          {examGrade && <button className="btn secondary" onClick={handleExportExam}>Export exam results</button>}
         </div>
       )}
     </>

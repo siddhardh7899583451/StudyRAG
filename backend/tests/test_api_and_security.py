@@ -104,6 +104,10 @@ class TestStudyRAGAPI(unittest.TestCase):
         )
         self.assertEqual(sub.status_code, 200)
         self.assertEqual(sub.json()["score"], len(quiz["questions"]))
+        quiz_export = self.client.get("/api/learning/quiz/history/export")
+        self.assertEqual(quiz_export.status_code, 200)
+        self.assertIn("text/csv", quiz_export.headers["content-type"])
+        self.assertIn("percentage", quiz_export.text)
 
         # 7. Mock Examination
         exam = self.client.post(
@@ -118,6 +122,9 @@ class TestStudyRAGAPI(unittest.TestCase):
         graded = self.client.post(f"/api/learning/exam/{exam['id']}/submit", json={"answers": exam_ans})
         self.assertEqual(graded.status_code, 200)
         self.assertGreater(graded.json()["percentage"], 50.0)
+        exam_export = self.client.get(f"/api/learning/exam/{exam['id']}/export")
+        self.assertEqual(exam_export.status_code, 200)
+        self.assertIn("source_citation", exam_export.text)
 
         # 8. Flashcards
         cards = self.client.post(
@@ -127,6 +134,9 @@ class TestStudyRAGAPI(unittest.TestCase):
         self.assertGreater(len(cards), 0)
         self.assertTrue(all("what does" in card["front"].lower() for card in cards))
         self.assertTrue(all(card["source_citation"] in card["back"] for card in cards))
+        flashcard_export = self.client.get("/api/learning/flashcards/export")
+        self.assertEqual(flashcard_export.status_code, 200)
+        self.assertIn("ease_factor", flashcard_export.text)
         rev = self.client.post(f"/api/learning/flashcards/{cards[0]['id']}/review", json={"correct": True})
         self.assertEqual(rev.status_code, 200)
         self.assertEqual(rev.json()["review_status"], "learning")
@@ -143,6 +153,9 @@ class TestStudyRAGAPI(unittest.TestCase):
         summ = self.client.get(f"/api/documents/{doc_ids[0]}/summarize")
         self.assertEqual(summ.status_code, 200)
         self.assertGreater(len(summ.json()["summary_points"]), 0)
+        summary_export = self.client.get(f"/api/documents/{doc_ids[0]}/summary/export")
+        self.assertEqual(summary_export.status_code, 200)
+        self.assertIn("Evidence-backed key points", summary_export.text)
 
         # 10. Dashboard reflects activity
         dash = self.client.get("/api/dashboard").json()

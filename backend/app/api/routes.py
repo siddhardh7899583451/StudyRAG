@@ -1,10 +1,13 @@
 """FastAPI REST API routes for StudyRAG."""
 from __future__ import annotations
 
+import csv
+import io
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import Response
 
 from app.api.container import AppContainer
 from app.core.config import BASE_DIR
@@ -29,6 +32,22 @@ from app.schemas.api_schemas import (
 
 def build_router(container: AppContainer) -> APIRouter:
     router = APIRouter()
+
+    def _csv_response(rows: List[Dict[str, Any]], columns: List[str], filename: str) -> Response:
+        output = io.StringIO(newline="")
+        writer = csv.DictWriter(output, fieldnames=columns, extrasaction="ignore")
+        writer.writeheader()
+        for row in rows:
+            safe_row = {}
+            for key, value in row.items():
+                text = str(value) if value is not None else ""
+                safe_row[key] = f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+            writer.writerow(safe_row)
+        return Response(
+            content="\ufeff" + output.getvalue(),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
 
     def _rate_check(request: Request) -> None:
         client = request.client.host if request.client else "local"
@@ -144,6 +163,28 @@ def build_router(container: AppContainer) -> APIRouter:
         except StudyRAGError as exc:
             raise to_http_exception(exc)
 
+    @router.get("/api/documents/{doc_id}/summary/export")
+    def export_document_summary(doc_id: str) -> Response:
+        try:
+            summary = container.learning.summarize_document(doc_id)
+        except StudyRAGError as exc:
+            raise to_http_exception(exc)
+        points = "\n".join(
+            f"- {point['point']} *(Source: {point['citation']})*"
+            for point in summary["summary_points"]
+        ) or "- No extractable key points were found."
+        content = (
+            f"# {summary['filename']}\n\n"
+            f"- Pages: {summary['page_count']}\n"
+            f"- Key topics: {', '.join(summary['key_topics']) or 'None detected'}\n\n"
+            f"## Evidence-backed key points\n\n{points}\n"
+        )
+        return Response(
+            content=content,
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="studyrag-{doc_id}-summary.md"'},
+        )
+
     # --- RAG QA & Semantic Search ---
     @router.post("/api/rag/ask")
     def ask_question(request: Request, body: AskRequest) -> Dict[str, Any]:
@@ -221,6 +262,23 @@ def build_router(container: AppContainer) -> APIRouter:
     def quiz_history() -> List[Dict[str, Any]]:
         return container.db.list_quiz_attempts()
 
+    @router.get("/api/learning/quiz/history/export")
+    def export_quiz_history() -> Response:
+        attempts = container.db.list_quiz_attempts()
+        rows = [
+            {
+                **attempt,
+                "percentage": round(100 * attempt["score"] / max(1, attempt["total_questions"]), 1),
+                "details": attempt["details"],
+            }
+            for attempt in attempts
+        ]
+        return _csv_response(
+            rows,
+            ["id", "topic", "difficulty", "score", "total_questions", "percentage", "created_at", "details"],
+            "studyrag-quiz-results.csv",
+        )
+
     @router.post("/api/learning/exam/generate")
     def generate_exam(body: MockExamCreateRequest) -> Dict[str, Any]:
         try:
@@ -242,6 +300,35 @@ def build_router(container: AppContainer) -> APIRouter:
         except StudyRAGError as exc:
             raise to_http_exception(exc)
 
+    @router.get("/api/learning/exam/{exam_id}/export")
+    def export_exam_results(exam_id: str) -> Response:
+        exam = container.db.get_mock_exam(exam_id)
+        if not exam:
+            raise to_http_exception(StudyRAGError(f"Mock exam {exam_id} not found.", 404))
+        if exam["status"] != "graded":
+            raise HTTPException(status_code=409, detail="Submit the mock exam before exporting its results.")
+        rows = [
+            {
+                "question": question["question"],
+                "marks": question["marks"],
+                "your_answer": exam["answers"].get(question["id"], ""),
+                "reference_answer": question.get("correct_answer") or question.get("model_answer", ""),
+                "source_citation": question.get("source_citation", ""),
+                "obtained_marks": exam["obtained_marks"],
+                "total_marks": exam["total_marks"],
+                "percentage": round(100 * exam["obtained_marks"] / max(1, exam["total_marks"]), 1),
+            }
+            for question in exam["questions"]
+        ]
+        return _csv_response(
+            rows,
+            [
+                "question", "marks", "your_answer", "reference_answer", "source_citation",
+                "obtained_marks", "total_marks", "percentage",
+            ],
+            f"studyrag-exam-{exam_id}.csv",
+        )
+
     @router.post("/api/learning/flashcards/generate")
     def generate_flashcards(body: FlashcardGenerateRequest) -> List[Dict[str, Any]]:
         return container.learning.generate_flashcards(
@@ -255,6 +342,19 @@ def build_router(container: AppContainer) -> APIRouter:
         due_only: bool = False,
     ) -> List[Dict[str, Any]]:
         return container.db.list_flashcards(topic=topic, difficulty=difficulty, due_only=due_only)
+
+    @router.get("/api/learning/flashcards/export")
+    def export_flashcards() -> Response:
+        cards = container.db.list_flashcards()
+        return _csv_response(
+            cards,
+            [
+                "front", "back", "topic", "difficulty", "source_citation", "review_status",
+                "correct_count", "incorrect_count", "ease_factor", "interval_days",
+                "next_review_at", "repetitions",
+            ],
+            "studyrag-flashcards.csv",
+        )
 
     @router.get("/api/learning/flashcards/stats")
     def flashcard_stats() -> Dict[str, int]:
