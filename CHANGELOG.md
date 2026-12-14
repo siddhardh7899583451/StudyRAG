@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1] - 2026-12-14
+### Improved
+- Upgraded GitHub Actions to Node.js 24-compatible action releases and pinned the frontend build to Node.js 24 LTS.
+- Clarified Chat latency labels and made document processing feedback accessible to assistive technology.
+- Added visible flashcard loading and export progress, prevented overlapping reviews, and clarified successful downloads.
+
 ## [1.2.0] - 2026-12-14
 ### Added
 - Structured multi-document comparisons that present cited shared concepts, document-specific keyword coverage, and differing cited explanations.
