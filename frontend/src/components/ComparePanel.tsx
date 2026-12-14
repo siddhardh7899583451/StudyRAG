@@ -12,11 +12,17 @@ export default function ComparePanel({ documents, onError }: ComparePanelProps) 
   const [documentIds, setDocumentIds] = useState<string[]>([]);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
+  const selectedIds = documentIds.filter((id) => readyDocuments.some((document) => document.id === id));
+  const similarities = Array.isArray(result?.similarities) ? result.similarities as Array<Record<string, unknown>> : [];
+  const differences = Array.isArray(result?.differences) ? result.differences as Array<Record<string, unknown>> : [];
+  const differingPerspectives = Array.isArray(result?.different_explanations)
+    ? result.different_explanations as Array<Record<string, unknown>>
+    : [];
 
   async function handleCompare() {
     setLoading(true);
     try {
-      setResult(await api.compareDocuments(documentIds));
+      setResult(await api.compareDocuments(selectedIds));
     } catch (error) {
       onError(error);
     } finally {
@@ -34,24 +40,75 @@ export default function ComparePanel({ documents, onError }: ComparePanelProps) 
             <input
               type="checkbox"
               style={{ width: "auto", marginRight: 8 }}
-              checked={documentIds.includes(document.id)}
-              onChange={(event) => setDocumentIds(event.target.checked
-                ? [...documentIds, document.id]
-                : documentIds.filter((id) => id !== document.id))}
+              checked={selectedIds.includes(document.id)}
+              onChange={(event) => {
+                setResult(null);
+                setDocumentIds(event.target.checked
+                  ? [...selectedIds, document.id]
+                  : selectedIds.filter((id) => id !== document.id));
+              }}
             />
             {document.filename}
           </label>
         ))}
-        <button className="btn" disabled={documentIds.length < 2 || loading} onClick={handleCompare}>
+        <p className="stat-label">{selectedIds.length} document(s) selected</p>
+        <button className="btn" disabled={selectedIds.length < 2 || loading} onClick={handleCompare}>
           {loading ? "Comparing..." : "Compare Selected"}
         </button>
       </div>
-      {!result && !loading && readyDocuments.length > 0 && documentIds.length < 2 && <div className="card empty-state">Select at least two indexed documents to begin.</div>}
+      {!result && !loading && readyDocuments.length > 0 && selectedIds.length < 2 && <div className="card empty-state">Select at least two indexed documents to begin.</div>}
       {loading && <div className="card empty-state" role="status">Comparing concepts across selected documents…</div>}
       {result && (
         <div className="card">
-          <p><strong>Common Concepts:</strong> {Array.isArray(result.common_concepts) ? result.common_concepts.join(", ") : ""}</p>
-          <pre style={{ whiteSpace: "pre-wrap", fontSize: "0.84rem" }}>{JSON.stringify(result, null, 2)}</pre>
+          <h3>Comparison: {Array.isArray(result.documents) ? result.documents.join(" · ") : ""}</h3>
+          <p className="stat-label">{String(result.note || "")}</p>
+
+          <section className="comparison-section">
+            <h4>Shared concepts</h4>
+            {similarities.length === 0 ? <p className="empty-state">No shared concepts with matching cited evidence were found.</p> : similarities.map((item) => (
+              <article className="citation-item" key={String(item.concept)}>
+                <strong>{String(item.concept)}</strong>
+                {(item.evidence as Array<Record<string, unknown>>).map((evidence) => (
+                  <p key={String(evidence.document_id)}>
+                    <span className="badge">{String(evidence.filename)}</span> {String(evidence.statement)}
+                    <span className="source-note"> ({String(evidence.citation)})</span>
+                  </p>
+                ))}
+              </article>
+            ))}
+          </section>
+
+          <section className="comparison-section">
+            <h4>Topics distinctive to selected documents</h4>
+            {differences.length === 0 ? <p className="empty-state">No distinctive extracted keywords were identified.</p> : differences.map((item, index) => {
+              const evidence = (item.present_in as Array<Record<string, unknown>>)[0];
+              const notObserved = item.not_observed_in as Array<Record<string, unknown>>;
+              return (
+                <article className="citation-item" key={`${String(item.concept)}-${index}`}>
+                  <strong>{String(item.concept)} <span className="badge">{String(evidence.filename)}</span></strong>
+                  <p>{String(evidence.statement)} <span className="source-note">({String(evidence.citation)})</span></p>
+                  <p className="source-note">Not observed in: {notObserved.map((doc) => String(doc.filename)).join(", ")}</p>
+                </article>
+              );
+            })}
+          </section>
+
+          {differingPerspectives.length > 0 && (
+            <section className="comparison-section">
+              <h4>Different cited explanations of shared concepts</h4>
+              {differingPerspectives.map((item) => (
+                <article className="citation-item" key={String(item.concept)}>
+                  <strong>{String(item.concept)}</strong>
+                  {(item.perspectives as Array<Record<string, unknown>>).map((perspective) => (
+                    <p key={String(perspective.document_id)}>
+                      <span className="badge">{String(perspective.filename)}</span> {String(perspective.statement)}
+                      <span className="source-note"> ({String(perspective.citation)})</span>
+                    </p>
+                  ))}
+                </article>
+              ))}
+            </section>
+          )}
         </div>
       )}
     </>

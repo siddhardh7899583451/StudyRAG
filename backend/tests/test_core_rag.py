@@ -239,6 +239,35 @@ class TestStudyRAGCore(unittest.TestCase):
         self.assertEqual(missed["interval_days"], 1)
         self.assertLess(missed["ease_factor"], third["ease_factor"])
 
+    def test_document_comparison_returns_cited_similarities_and_coverage_differences(self) -> None:
+        first = self.docs.upload_and_process(
+            "compare.txt",
+            (
+                b"Hybrid retrieval combines vector search and BM25 keyword search to find relevant passages. "
+                b"Vector embeddings represent study text as numeric vectors for similarity search."
+            ),
+        )
+        second = self.docs.upload_and_process(
+            "compare.txt",
+            (
+                b"Hybrid retrieval combines vector search and BM25 keyword search to find relevant passages. "
+                b"Inverted indexes accelerate exact keyword lookups across large corpora."
+            ),
+        )
+        with self.assertRaises(ValidationError):
+            LearningService(self.db, self.rag).compare_documents([first["id"], first["id"]])
+
+        comparison = LearningService(self.db, self.rag).compare_documents([first["id"], second["id"]])
+
+        self.assertEqual(len(comparison["document_details"]), 2)
+        self.assertTrue(comparison["similarities"])
+        shared = next(item for item in comparison["similarities"] if item["concept"] == "retrieval")
+        self.assertEqual({item["document_id"] for item in shared["evidence"]}, {first["id"], second["id"]})
+        self.assertTrue(all(item["citation"].endswith("Page 1") for item in shared["evidence"]))
+        self.assertTrue(comparison["differences"])
+        self.assertTrue(all(item["present_in"][0]["citation"] for item in comparison["differences"]))
+        self.assertEqual(len(comparison["unique_topics_by_document"]), 2)
+
     def test_evaluation_runner_on_real_samples(self) -> None:
         samples_dir = Path(__file__).resolve().parents[2] / "data" / "samples"
         for p in sorted(samples_dir.glob("*.txt")):
