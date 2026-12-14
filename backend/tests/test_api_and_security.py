@@ -163,6 +163,10 @@ class TestStudyRAGAPI(unittest.TestCase):
         self.assertEqual(dash["total_documents"], 3)
         self.assertEqual(dash["indexed_documents"], 3)
         self.assertGreaterEqual(dash["total_questions_asked"], 2)
+        self.assertEqual(dash["quiz_attempts_count"], 1)
+        self.assertEqual(dash["quiz_average_percent"], 100.0)
+        self.assertEqual(dash["flashcards_total"], 3)
+        self.assertGreaterEqual(dash["flashcards_due"], 0)
 
     def test_document_search_settings_conversation_and_evaluation_routes(self) -> None:
         samples = self.client.post("/api/documents/load-samples")

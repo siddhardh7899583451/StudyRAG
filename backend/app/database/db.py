@@ -401,6 +401,21 @@ class Database:
             row = conn.execute("SELECT COUNT(*) AS cnt FROM activity_logs WHERE action = 'rag_question'").fetchone()
             return int(row["cnt"]) if row else 0
 
+    def get_quiz_stats(self) -> Dict[str, Any]:
+        with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT
+                    COUNT(*) AS attempts,
+                    AVG(100.0 * score / NULLIF(total_questions, 0)) AS average_percent
+                FROM quiz_attempts
+                """
+            ).fetchone()
+        return {
+            "attempts": int(row["attempts"] or 0),
+            "average_percent": round(float(row["average_percent"] or 0.0), 1),
+        }
+
     # --- Flashcards, Quizzes, Exams, Evaluations ---
     def _ensure_flashcard_srs(self) -> None:
         with self.connect() as conn:

@@ -74,6 +74,7 @@ export default function QuizPanel({
     setLoading(true);
     try {
       setExamGrade(await api.submitExam(String(examData.id), examAnswers));
+      await onRefresh();
     } catch (error) {
       onError(error);
     } finally {

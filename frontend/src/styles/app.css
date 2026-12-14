@@ -131,6 +131,10 @@ input, select, textarea {
 .response-metadata { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
 .comparison-section { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 8px; }
 .source-note { color: var(--muted); font-size: 0.82rem; }
+.activity-list { list-style: none; margin: 0; padding: 0; }
+.activity-list li { border-bottom: 1px solid var(--border); padding: 10px 0; }
+.activity-list li:last-child { border-bottom: 0; }
+.activity-list time { display: block; color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
 
 .chat-shell {
   display: grid;

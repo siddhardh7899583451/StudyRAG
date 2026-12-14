@@ -69,23 +69,18 @@ def build_router(container: AppContainer) -> APIRouter:
     def dashboard() -> Dict[str, Any]:
         docs = container.documents.list_documents()
         indexed_docs = [d for d in docs if d["status"] == "indexed"]
-        attempts = container.db.list_quiz_attempts()
-        avg_quiz = (
-            round(sum((a["score"] / max(1, a["total_questions"])) * 100 for a in attempts) / len(attempts), 1)
-            if attempts
-            else 0.0
-        )
-        flashcards = container.db.list_flashcards()
-        mastered = sum(1 for f in flashcards if f["review_status"] == "mastered")
+        quiz_stats = container.db.get_quiz_stats()
+        flashcard_stats = container.db.flashcard_stats()
         return {
             "total_documents": len(docs),
             "indexed_documents": len(indexed_docs),
             "total_questions_asked": container.db.count_user_questions(),
             "total_chunks": sum(d.get("chunk_count", 0) for d in indexed_docs),
-            "quiz_average_percent": avg_quiz,
-            "quiz_attempts_count": len(attempts),
-            "flashcards_total": len(flashcards),
-            "flashcards_mastered": mastered,
+            "quiz_average_percent": quiz_stats["average_percent"],
+            "quiz_attempts_count": quiz_stats["attempts"],
+            "flashcards_total": flashcard_stats["total"],
+            "flashcards_mastered": flashcard_stats["mastered"],
+            "flashcards_due": flashcard_stats["due"],
             "recent_activity": container.db.get_recent_activity(10),
             "materials": [
                 {"id": d["id"], "filename": d["filename"], "status": d["status"], "page_count": d["page_count"], "chunk_count": d["chunk_count"]}

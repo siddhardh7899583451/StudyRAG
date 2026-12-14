@@ -60,6 +60,7 @@ export interface DashboardData {
   quiz_attempts_count: number;
   flashcards_total: number;
   flashcards_mastered: number;
+  flashcards_due: number;
   recent_activity: Array<{ id: string; action: string; details: string; created_at: string }>;
   materials: DocumentItem[];
 }
