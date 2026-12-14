@@ -173,6 +173,7 @@ export default function App() {
             dashboard={dashboard}
             loading={loading}
             onLoadSamples={handleLoadSamples}
+            onUpload={handleUpload}
             onNavigate={setTab}
           />
         </section>
@@ -191,18 +192,26 @@ export default function App() {
           <ChatPanel
             activeConversation={activeConversation}
             difficulty={difficulty}
+            hasIndexedDocuments={documents.some((document) => document.status === "indexed")}
             loading={loading}
             onConversationChange={setActiveConversation}
             onDifficultyChange={setDifficulty}
             onError={reportError}
             onLoadingChange={setLoading}
+            onNavigateToDocuments={() => setTab("documents")}
             onRefresh={refreshCore}
             strategy={strategy}
             onStrategyChange={setStrategy}
           />
         </section>
         <section hidden={tab !== "search"}>
-          <SearchPanel onError={reportError} strategy={strategy} onStrategyChange={setStrategy} />
+          <SearchPanel
+            hasIndexedDocuments={documents.some((document) => document.status === "indexed")}
+            onNavigateToDocuments={() => setTab("documents")}
+            onError={reportError}
+            strategy={strategy}
+            onStrategyChange={setStrategy}
+          />
         </section>
         <section hidden={tab !== "learn"}>
           <LearnPanel

@@ -135,6 +135,10 @@ input, select, textarea {
 .activity-list li { border-bottom: 1px solid var(--border); padding: 10px 0; }
 .activity-list li:last-child { border-bottom: 0; }
 .activity-list time { display: block; color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+.onboarding-card { border-color: var(--primary-dark); }
+.onboarding-card h3 { margin-top: 0; color: var(--primary); }
+.first-run-upload { display: block; margin-top: 18px; font-size: 0.9rem; }
+.first-run-upload input { margin-top: 8px; }
 
 .chat-shell {
   display: grid;
