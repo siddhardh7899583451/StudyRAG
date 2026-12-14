@@ -5,8 +5,10 @@ StudyRAG is a production-grade, 100% free and open-source Retrieval-Augmented Ge
 ## Key Capabilities
 - **Document Management**: Upload PDF, DOCX, TXT, CSV, PPTX with magic-byte validation, SHA-256 deduplication, page-number preservation, background indexing with live status feedback, re-indexing, and full vector+DB cleanup on delete.
 - **Modular RAG Pipeline**: Query rewriting, multi-query expansion, semantic vector search, BM25 keyword search, Reciprocal Rank Fusion (RRF), optional Cross-Encoder reranking, parent-child retrieval, context compression, strict prompt-injection isolation, and insufficient-evidence rejection.
-- **Learning & Exam Prep**: Beginner Mode (4 levels + Mermaid diagrams), Topic Intelligence, evidence-backed MCQ Quiz Generator, Mock Examinations (MCQ + short + long answer), cited extractive fallbacks, SM-2-style Flashcard reviews with due/mastery tracking, Document Comparison, and Summarization.
-- **Exports**: Download flashcards and quiz/mock exam results as CSV, or evidence-backed document summaries as Markdown.
+- **Learning & Exam Prep**: Beginner Mode (4 levels + Mermaid diagrams), Topic Intelligence, evidence-backed MCQ Quiz Generator, Mock Examinations (MCQ + short + long answer), cited extractive fallbacks, SM-2-style Flashcard reviews with due/mastery tracking, and document summaries.
+- **Document Comparison**: Compare shared concepts and document-specific keyword coverage with cited supporting passages. Coverage differences are evidence cues, not automatic claims that a topic or contradiction is absent.
+- **Learning Analytics**: Track indexed documents, questions asked, quiz average and attempts, flashcards due/mastered, and recent activity from the dashboard.
+- **Exports**: Download flashcards and quiz/mock exam results as CSV, import flashcards into Anki using tab-separated text, or save evidence-backed document summaries as Markdown.
 - **Evaluation Framework**: 100-item verified dataset (`evaluation/dataset.json`) comparing `vector`, `bm25`, `hybrid`, and `hybrid_rerank` across Hit Rate, MRR, nDCG, Context Precision/Recall, Faithfulness, Relevancy, and Latency.
 
 ## Installation (Windows)
@@ -58,6 +60,16 @@ backend API and interactive API documentation are available at
 `http://127.0.0.1:8000` and `http://127.0.0.1:8000/docs`. Uploaded files,
 indexes, and study data are stored locally under `storage/`.
 
+On first launch, use **Load sample documents** to explore the app or choose
+your own files from the Dashboard or Documents panel. Indexing happens in the
+background; wait for documents to show **indexed** before searching or
+comparing them.
+
+The Compare panel separates concepts supported across selected documents from
+topics observed in only some selected documents and shows source/page evidence
+for each. It uses extracted keywords and does not infer that a topic is
+definitively absent or that differing passages are contradictions.
+
 ## Reviews and Exports
 
 Flashcards are scheduled for review using a lightweight SM-2-style interval:
@@ -67,7 +79,9 @@ on cards currently due. The panel also shows due and mastered counts.
 
 The interface provides CSV downloads for flashcards, quiz history, and graded
 mock exams, plus a Markdown download of each indexed document's cited key
-points. These exports are generated locally by the backend.
+points. **Export for Anki** downloads UTF-8 tab-separated text with Front, Back,
+and Tags fields (one card per row, no header). These exports are generated
+locally by the backend.
 
 ## Docker
 

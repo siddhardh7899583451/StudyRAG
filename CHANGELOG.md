@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0] - 2026-12-14
+### Added
+- Structured multi-document comparisons that present cited shared concepts, document-specific keyword coverage, and differing cited explanations.
+- Dashboard analytics for indexed documents, questions, all-time quiz averages and attempts, flashcards due/mastered, and recent activity.
+- Anki-importable, tab-separated flashcard export with Front, Back, and Tags fields; the existing CSV export remains available.
+- A first-run Dashboard flow for loading sample documents or uploading study files, with document-library guidance.
+
+### Improved
+- Comparison results explain that keyword coverage is evidence-based and do not claim that unobserved topics are absent or automatically infer contradictions.
+- Search and Chat empty states guide new users to the Documents panel when no indexed material is available.
+
 ## [1.1.0] - 2026-12-14
 ### Added
 - Queued uploads, sample imports, and re-index requests for background processing, with live document status and processing errors.
