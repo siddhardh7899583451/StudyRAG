@@ -70,19 +70,10 @@ if errorlevel 1 (
 )
 cd /d "%~dp0"
 
-where ollama >nul 2>&1
-if not errorlevel 1 (
-    echo.
-    echo Optional: downloading Ollama model...
-    ollama pull qwen2.5:1.5b
-    if errorlevel 1 echo WARNING: Model download failed. StudyRAG will use extractive mode.
-) else (
-    echo.
-    echo Optional Ollama not found. StudyRAG will use extractive mode.
-)
-
 echo.
 echo Installation complete.
+echo To enable local AI answers, install LM Studio and download google/gemma-4-e4b,
+echo start its local server, then connect from StudyRAG Settings.
 echo Run start.bat to start StudyRAG.
 pause
 exit /b 0

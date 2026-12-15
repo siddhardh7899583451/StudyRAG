@@ -102,6 +102,7 @@ export const api = {
   clearConversation: (id: string) => req<Conversation>(`/api/conversations/${id}/clear`, { method: "POST" }),
   runEvaluation: (maxItems = 100) =>
     req<Record<string, unknown>>("/api/evaluation/run", { method: "POST", body: JSON.stringify({ top_k: 5, max_items: maxItems }) }),
+  localModels: () => req<Record<string, unknown>>("/api/llm/models"),
   getSettings: () => req<Record<string, unknown>>("/api/settings"),
   updateSettings: (payload: Record<string, unknown>) =>
     req<Record<string, unknown>>("/api/settings", { method: "PUT", body: JSON.stringify(payload) }),

@@ -1,4 +1,4 @@
-"""Local Ollama LLM client with honest, transparent extractive fallback."""
+"""LM Studio LLM client with an honest, transparent extractive fallback."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -14,16 +14,21 @@ logger = get_logger(__name__)
 @dataclass
 class LLMResponse:
     text: str
-    mode: str  # "ollama" | "extractive_fallback"
+    mode: str  # "lm_studio" | "extractive_fallback"
     model: str
     tokens_used: int = 0
-    ollama_available: bool = False
+    lm_studio_available: bool = False
 
 
 class LocalLLMClient:
-    """Connects to local Ollama; never fakes LLM output when unavailable."""
+    """Connects to LM Studio; never fakes LLM output when unavailable."""
 
-    def __init__(self, base_url: str = "http://localhost:11434", model: str = "qwen2.5:1.5b", timeout: int = 45):
+    def __init__(
+        self,
+        base_url: str = "http://localhost:1234/v1",
+        model: str = "qwen2.5-1.5b-instruct",
+        timeout: int = 45,
+    ):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout = timeout
@@ -31,13 +36,22 @@ class LocalLLMClient:
     def check_health(self) -> Dict[str, Any]:
         try:
             with httpx.Client(timeout=2.5) as client:
-                resp = client.get(f"{self.base_url}/api/tags")
-                if resp.status_code == 200:
-                    models = [m.get("name") for m in resp.json().get("models", [])]
-                    return {"available": True, "models": models, "configured_model": self.model}
-        except Exception:
-            pass
-        return {"available": False, "models": [], "configured_model": self.model}
+                resp = client.get(f"{self.base_url}/models")
+                resp.raise_for_status()
+                models = [m["id"] for m in resp.json().get("data", []) if m.get("id")]
+                return {
+                    "available": True,
+                    "models": models,
+                    "configured_model": self.model,
+                    "error": None,
+                }
+        except (httpx.HTTPError, ValueError) as exc:
+            return {
+                "available": False,
+                "models": [],
+                "configured_model": self.model,
+                "error": str(exc),
+            }
 
     def generate(
         self,
@@ -54,41 +68,41 @@ class LocalLLMClient:
         try:
             with httpx.Client(timeout=self.timeout) as client:
                 resp = client.post(
-                    f"{self.base_url}/api/chat",
+                    f"{self.base_url}/chat/completions",
                     json={"model": self.model, "messages": messages, "stream": False},
                 )
-                if resp.status_code == 200:
-                    data = resp.json()
-                    content = (data.get("message", {}).get("content") or "").strip()
-                    if content:
-                        tokens = int(data.get("eval_count", 0)) + int(data.get("prompt_eval_count", 0))
-                        return LLMResponse(
-                            text=content,
-                            mode="ollama",
-                            model=self.model,
-                            tokens_used=tokens,
-                            ollama_available=True,
-                        )
-        except Exception as exc:
-            logger.info(f"Ollama unavailable, activating honest extractive fallback ({exc})")
+                resp.raise_for_status()
+                data = resp.json()
+                choices = data.get("choices", [])
+                content = (choices[0].get("message", {}).get("content") or "").strip() if choices else ""
+                if content:
+                    usage = data.get("usage", {})
+                    tokens = int(usage.get("total_tokens", 0))
+                    return LLMResponse(
+                        text=content,
+                        mode="lm_studio",
+                        model=self.model,
+                        tokens_used=tokens,
+                        lm_studio_available=True,
+                    )
+        except (httpx.HTTPError, ValueError, TypeError, IndexError, KeyError) as exc:
+            logger.info(f"LM Studio unavailable, activating honest extractive fallback ({exc})")
 
         return self._extractive_fallback(evidence_chunks)
 
     def _extractive_fallback(self, evidence_chunks: List[Dict[str, Any]]) -> LLMResponse:
         if not evidence_chunks:
             return LLMResponse(
-                text=(
-                    "[Extractive Fallback Mode — Local LLM unavailable] "
-                    "No supporting passages were found in your uploaded documents for this question."
-                ),
+                text="[Extractive Fallback Mode — LM Studio is unavailable] "
+                "No supporting passages were found in your uploaded documents for this question.",
                 mode="extractive_fallback",
                 model="none (extractive)",
                 tokens_used=0,
-                ollama_available=False,
+                lm_studio_available=False,
             )
 
         lines = [
-            "[Extractive Fallback Mode — Local LLM (Ollama) is not running. Showing verified retrieved evidence:]"
+            "[Extractive Fallback Mode — LM Studio is not running. Showing verified retrieved evidence:]"
         ]
         for idx, ch in enumerate(evidence_chunks[:3], start=1):
             meta = ch.get("metadata", {})
@@ -104,5 +118,5 @@ class LocalLLMClient:
             mode="extractive_fallback",
             model="none (extractive)",
             tokens_used=0,
-            ollama_available=False,
+            lm_studio_available=False,
         )

@@ -54,6 +54,41 @@ class TestSettingsConfiguration(unittest.TestCase):
         self.assertEqual(cfg.db_path, BASE_DIR / "storage" / "db" / "custom.db")
 
 
+class TestLocalLLMClient(unittest.TestCase):
+    def test_check_health_returns_loaded_lm_studio_model_ids(self) -> None:
+        client = LocalLLMClient(base_url="http://localhost:1234/v1")
+        response = unittest.mock.Mock()
+        response.json.return_value = {"data": [{"id": "qwen-local"}, {"id": "llama-local"}]}
+
+        with patch("app.rag.llm.httpx.Client") as http_client:
+            http_client.return_value.__enter__.return_value.get.return_value = response
+            result = client.check_health()
+
+        self.assertTrue(result["available"])
+        self.assertEqual(result["models"], ["qwen-local", "llama-local"])
+        http_client.return_value.__enter__.return_value.get.assert_called_once_with(
+            "http://localhost:1234/v1/models"
+        )
+
+    def test_generate_reads_openai_compatible_chat_response(self) -> None:
+        client = LocalLLMClient(base_url="http://localhost:1234/v1", model="qwen-local")
+        response = unittest.mock.Mock()
+        response.json.return_value = {
+            "choices": [{"message": {"content": "Grounded answer."}}],
+            "usage": {"total_tokens": 19},
+        }
+
+        with patch("app.rag.llm.httpx.Client") as http_client:
+            http_client.return_value.__enter__.return_value.post.return_value = response
+            result = client.generate("system", "question", [])
+
+        self.assertEqual(result.text, "Grounded answer.")
+        self.assertEqual(result.mode, "lm_studio")
+        self.assertEqual(result.model, "qwen-local")
+        self.assertEqual(result.tokens_used, 19)
+        http_client.return_value.__enter__.return_value.post.assert_called_once()
+
+
 class TestStudyRAGCore(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="studyrag_test_"))
@@ -64,7 +99,7 @@ class TestStudyRAGCore(unittest.TestCase):
             bm25_dir=self.tmp / "storage" / "bm25",
             db_path=self.tmp / "storage" / "db" / "test.db",
             vector_backend="numpy",
-            ollama_base_url="http://127.0.0.1:19999",  # Force honest extractive fallback
+            lm_studio_base_url="http://127.0.0.1:19999/v1",  # Force honest extractive fallback
         )
         self.cfg.ensure_directories()
         self.db = Database(self.cfg.db_path)
@@ -72,7 +107,7 @@ class TestStudyRAGCore(unittest.TestCase):
         self.vectors = VectorStore(self.cfg.vector_dir, backend="numpy")
         self.bm25 = BM25Index(self.cfg.bm25_dir)
         self.reranker = Reranker(enabled=False)
-        self.llm = LocalLLMClient(base_url=self.cfg.ollama_base_url, timeout=1)
+        self.llm = LocalLLMClient(base_url=self.cfg.lm_studio_base_url, timeout=1)
         self.rag = RAGPipeline(self.embedder, self.vectors, self.bm25, self.reranker, self.llm)
         self.docs = DocumentService(self.db, self.cfg, self.embedder, self.vectors, self.bm25)
 
@@ -206,7 +241,9 @@ class TestStudyRAGCore(unittest.TestCase):
         with patch.object(
             self.rag.llm,
             "generate",
-            return_value=LLMResponse(text="Yes.", mode="ollama", model="qwen2.5:1.5b", ollama_available=True),
+            return_value=LLMResponse(
+                text="Yes.", mode="lm_studio", model="qwen2.5-1.5b-instruct", lm_studio_available=True
+            ),
         ):
             fallback = learning.explain_concept("Gradient descent")
 

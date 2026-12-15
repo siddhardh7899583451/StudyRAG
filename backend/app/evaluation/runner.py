@@ -63,7 +63,7 @@ class EvaluationRunner:
             ndcgs.append(compute_ndcg(texts, expected_ev))
             ret_latencies.append(ret_ms)
 
-            # Lightweight grounded answer check (uses extractive synthesis if Ollama offline)
+            # Lightweight grounded answer check (uses extractive synthesis if LM Studio is offline)
             t_g = time.perf_counter()
             if not texts:
                 failures += 1

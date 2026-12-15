@@ -108,7 +108,7 @@ class LearningService:
             f'    C --> D["Verified Output"]'
         )
 
-        # Try Ollama if available; otherwise build a cited explanation directly from retrieved facts.
+        # Try LM Studio if available; otherwise build a cited explanation directly from retrieved facts.
         sys_prompt = (
             f"You are a tutor explaining '{topic}' at the '{level}' level using ONLY the provided context. "
             "Do not add outside facts. Cite factual claims with the exact source labels provided."
