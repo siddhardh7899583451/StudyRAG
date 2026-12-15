@@ -56,15 +56,19 @@ def build_router(container: AppContainer) -> APIRouter:
 
     @router.get("/health")
     def health() -> Dict[str, Any]:
-        ollama = container.llm.check_health()
+        lm_studio = container.llm.check_health()
         return {
             "status": "ok",
             "app": container.settings.app_name,
             "embedding_backend": container.embedder.backend,
             "vector_backend": container.vector_store.backend_name,
             "indexed_vectors": container.vector_store.count(),
-            "ollama": ollama,
+            "lm_studio": lm_studio,
         }
+
+    @router.get("/api/llm/models")
+    def list_llm_models() -> Dict[str, Any]:
+        return container.llm.check_health()
 
     @router.get("/api/dashboard")
     def dashboard() -> Dict[str, Any]:
@@ -441,8 +445,8 @@ def build_router(container: AppContainer) -> APIRouter:
     @router.get("/api/settings")
     def get_settings() -> Dict[str, Any]:
         return {
-            "ollama_base_url": container.llm.base_url,
-            "ollama_model": container.llm.model,
+            "lm_studio_base_url": container.llm.base_url,
+            "lm_studio_model": container.llm.model,
             "enable_reranker": container.reranker.enabled,
             "enable_context_compression": container.rag.enable_compression,
             "retrieval_top_k": container.settings.retrieval_top_k,
@@ -452,10 +456,10 @@ def build_router(container: AppContainer) -> APIRouter:
 
     @router.put("/api/settings")
     def update_settings(body: SettingsUpdateRequest) -> Dict[str, Any]:
-        if body.ollama_model is not None:
-            container.llm.model = body.ollama_model
-        if body.ollama_base_url is not None:
-            container.llm.base_url = body.ollama_base_url.rstrip("/")
+        if body.lm_studio_model is not None:
+            container.llm.model = body.lm_studio_model
+        if body.lm_studio_base_url is not None:
+            container.llm.base_url = body.lm_studio_base_url.rstrip("/")
         if body.enable_reranker is not None:
             container.reranker.enabled = body.enable_reranker
         if body.enable_context_compression is not None:

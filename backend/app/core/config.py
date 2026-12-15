@@ -83,9 +83,15 @@ class Settings(BaseModel):
         default_factory=lambda: os.getenv("ENABLE_CONTEXT_COMPRESSION", "true").lower() == "true"
     )
 
-    ollama_base_url: str = Field(default_factory=lambda: os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"))
-    ollama_model: str = Field(default_factory=lambda: os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b"))
-    ollama_timeout_seconds: int = Field(default_factory=lambda: int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "45")))
+    lm_studio_base_url: str = Field(
+        default_factory=lambda: os.getenv("LM_STUDIO_BASE_URL", "http://localhost:1234/v1")
+    )
+    lm_studio_model: str = Field(
+        default_factory=lambda: os.getenv("LM_STUDIO_MODEL", "google/gemma-4-e4b")
+    )
+    lm_studio_timeout_seconds: int = Field(
+        default_factory=lambda: int(os.getenv("LM_STUDIO_TIMEOUT_SECONDS", "45"))
+    )
     max_conversation_turns: int = Field(default_factory=lambda: int(os.getenv("MAX_CONVERSATION_TURNS", "6")))
     max_context_chars: int = Field(default_factory=lambda: int(os.getenv("MAX_CONTEXT_CHARS", "4500")))
 

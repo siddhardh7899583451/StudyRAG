@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2] - 2026-12-15
+### Added
+- LM Studio local generation, connection health and loaded-model discovery, with a Settings model selector.
+
+### Improved
+- Updated Windows setup, Docker configuration, and documentation for the LM Studio-compatible API.
+
 ## [1.2.1] - 2026-12-14
 ### Improved
 - Upgraded GitHub Actions to Node.js 24-compatible action releases and pinned the frontend build to Node.js 24 LTS.

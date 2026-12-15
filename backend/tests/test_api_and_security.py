@@ -28,7 +28,7 @@ class TestStudyRAGAPI(unittest.TestCase):
             bm25_dir=self.tmp / "storage" / "bm25",
             db_path=self.tmp / "storage" / "db" / "api_test.db",
             vector_backend="numpy",
-            ollama_base_url="http://127.0.0.1:19999",
+            lm_studio_base_url="http://127.0.0.1:19999/v1",
         )
         self.app = create_app(self.cfg)
         self.client = TestClient(self.app)
@@ -46,6 +46,21 @@ class TestStudyRAGAPI(unittest.TestCase):
         h = self.client.get("/health")
         self.assertEqual(h.status_code, 200)
         self.assertEqual(h.json()["status"], "ok")
+        self.assertIn("lm_studio", h.json())
+
+        with patch.object(
+            self.app.state.container.llm,
+            "check_health",
+            return_value={
+                "available": True,
+                "models": ["qwen-local"],
+                "configured_model": "qwen-local",
+                "error": None,
+            },
+        ):
+            model_status = self.client.get("/api/llm/models")
+        self.assertEqual(model_status.status_code, 200)
+        self.assertEqual(model_status.json()["models"], ["qwen-local"])
 
         # 2. Load sample documents
         res = self.client.post("/api/documents/load-samples")
@@ -241,15 +256,15 @@ class TestStudyRAGAPI(unittest.TestCase):
         updated_settings = self.client.put(
             "/api/settings",
             json={
-                "ollama_model": "test-model",
-                "ollama_base_url": "http://127.0.0.1:19999/",
+                "lm_studio_model": "test-model",
+                "lm_studio_base_url": "http://127.0.0.1:19999/v1/",
                 "enable_context_compression": False,
                 "retrieval_top_k": 7,
             },
         )
         self.assertEqual(updated_settings.status_code, 200)
-        self.assertEqual(updated_settings.json()["ollama_model"], "test-model")
-        self.assertEqual(updated_settings.json()["ollama_base_url"], "http://127.0.0.1:19999")
+        self.assertEqual(updated_settings.json()["lm_studio_model"], "test-model")
+        self.assertEqual(updated_settings.json()["lm_studio_base_url"], "http://127.0.0.1:19999/v1")
         self.assertEqual(updated_settings.json()["retrieval_top_k"], 7)
         self.assertFalse(updated_settings.json()["enable_context_compression"])
 

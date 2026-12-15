@@ -15,9 +15,9 @@ services:
       VECTOR_DIR: /app/storage/vectors
       BM25_DIR: /app/storage/bm25
       DB_PATH: /app/storage/db/studyrag.db
-      # Ollama is an external host service; Compose does not install or start it.
-      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
-      OLLAMA_MODEL: "${OLLAMA_MODEL:-qwen2.5:1.5b}"
+      # LM Studio is an external host service; Compose does not install or start it.
+      LM_STUDIO_BASE_URL: "${LM_STUDIO_BASE_URL:-http://host.docker.internal:1234/v1}"
+      LM_STUDIO_MODEL: "${LM_STUDIO_MODEL:-google/gemma-4-e4b}"
     healthcheck:
       test: ["CMD", "python", "-c", "import json, urllib.request; health = json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)); raise SystemExit(0 if health.get('status') == 'ok' else 1)"]
       interval: 20s

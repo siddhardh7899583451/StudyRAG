@@ -39,9 +39,9 @@ class AppContainer:
             enabled=self.settings.enable_reranker,
         )
         self.llm = LocalLLMClient(
-            base_url=self.settings.ollama_base_url,
-            model=self.settings.ollama_model,
-            timeout=self.settings.ollama_timeout_seconds,
+            base_url=self.settings.lm_studio_base_url,
+            model=self.settings.lm_studio_model,
+            timeout=self.settings.lm_studio_timeout_seconds,
         )
         self.rag = RAGPipeline(
             embedder=self.embedder,

@@ -1,6 +1,6 @@
 # StudyRAG — Free, Open-Source, Evidence-Backed RAG Learning Platform
 
-StudyRAG is a production-grade, 100% free and open-source Retrieval-Augmented Generation (RAG) learning and examination preparation platform. It runs locally on consumer hardware (tested for Windows 11, 8 GB RAM, CPU-compatible) with **zero paid API keys**, using **FastAPI**, **React + TypeScript**, **Sentence Transformers (`all-MiniLM-L6-v2`)**, **ChromaDB**, **BM25**, **Reciprocal Rank Fusion (RRF)**, **SQLite**, and **Ollama (`qwen2.5:1.5b`)** with an **honest extractive fallback** when no LLM is running.
+StudyRAG is a production-grade, 100% free and open-source Retrieval-Augmented Generation (RAG) learning and examination preparation platform. It runs locally on consumer hardware (tested for Windows 11, 8 GB RAM, CPU-compatible) with **zero paid API keys**, using **FastAPI**, **React + TypeScript**, **Sentence Transformers (`all-MiniLM-L6-v2`)**, **ChromaDB**, **BM25**, **Reciprocal Rank Fusion (RRF)**, **SQLite**, and **LM Studio** with an **honest extractive fallback** when no LLM is running.
 
 ## Key Capabilities
 - **Document Management**: Upload PDF, DOCX, TXT, CSV, PPTX with magic-byte validation, SHA-256 deduplication, page-number preservation, background indexing with live status feedback, re-indexing, and full vector+DB cleanup on delete.
@@ -27,8 +27,8 @@ python -m pip install -r requirements.txt
 # Create local configuration.
 copy .env.example .env
 
-# Optional: install Ollama separately, then download the local model.
-ollama pull qwen2.5:1.5b
+# Install LM Studio from https://lmstudio.ai, download google/gemma-4-e4b
+# in its Discover tab, then start the local server.
 
 # Start the backend in one terminal.
 cd backend
@@ -52,7 +52,7 @@ not require manual virtual-environment activation. GitHub Actions uses Node.js
 - **API and persistence:** FastAPI and SQLite (`backend/` and `storage/db/`).
 - **Retrieval:** sentence-transformer embeddings, vector search, BM25, reciprocal
   rank fusion, and optional cross-encoder reranking.
-- **Generation:** local Ollama when available, with an extractive fallback.
+- **Generation:** local LM Studio when available, with an extractive fallback.
 - **Evaluation:** dataset and metrics tools in `evaluation/` and `backend/app/evaluation/`.
 
 ## Using StudyRAG
@@ -61,6 +61,14 @@ Open the frontend URL printed by Vite (normally `http://127.0.0.1:5173`). The
 backend API and interactive API documentation are available at
 `http://127.0.0.1:8000` and `http://127.0.0.1:8000/docs`. Uploaded files,
 indexes, and study data are stored locally under `storage/`.
+
+To use local model generation, install LM Studio, download `google/gemma-4-e4b`
+from its Discover tab, and start the LM Studio local server
+(default URL `http://localhost:1234`). In StudyRAG **Settings**, choose the
+server URL, select **Connect / refresh models**, pick a model currently loaded
+in LM Studio, and save. Models are downloaded and loaded in LM Studio; StudyRAG
+lists the models the server currently exposes. If LM Studio is disconnected,
+evidence-backed extractive answers remain available.
 
 On first launch, use **Load sample documents** to explore the app or choose
 your own files from the Dashboard or Documents panel. Indexing happens in the
@@ -94,11 +102,11 @@ docker compose up --build
 ```
 
 Run the frontend separately with `cd frontend`, `npm ci`, and `npm run dev`.
-Ollama is also an external service: run it on the host and pull
-`qwen2.5:1.5b` to enable local generation. Compose defaults to
-`http://host.docker.internal:11434`; set `OLLAMA_BASE_URL` in the shell or the
-repository's ignored `.env` file to use another Ollama host. If Ollama is
-unavailable, evidence-backed extractive answers remain available.
+LM Studio is an external service: run its local server on the host to enable
+generation. Compose defaults to `http://host.docker.internal:1234/v1`; set
+`LM_STUDIO_BASE_URL` in the shell or the repository's ignored `.env` file to
+use another LM Studio server. If LM Studio is unavailable, evidence-backed
+extractive answers remain available.
 
 ## Running Tests & Evaluation
 
@@ -114,7 +122,7 @@ using the checked-in sample documents, the CPU `all-MiniLM-L6-v2` embedder, the
 NumPy vector backend, and the deterministic lexical reranker. The full report is
 in [`evaluation/baseline_100_items.json`](evaluation/baseline_100_items.json).
 Latency is machine-dependent. The reported faithfulness and relevancy scores are
-retrieval-text proxies; this benchmark does not generate answers with Ollama.
+retrieval-text proxies; this benchmark does not generate answers with an LLM.
 
 | Strategy | Hit Rate@5 | MRR | nDCG@5 | Context Precision | Context Recall | Avg Retrieval Latency (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |

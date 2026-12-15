@@ -83,8 +83,8 @@ class EvaluationRunRequest(BaseModel):
 
 
 class SettingsUpdateRequest(BaseModel):
-    ollama_model: Optional[str] = None
-    ollama_base_url: Optional[str] = None
+    lm_studio_model: Optional[str] = None
+    lm_studio_base_url: Optional[str] = None
     enable_reranker: Optional[bool] = None
     enable_context_compression: Optional[bool] = None
     retrieval_top_k: Optional[int] = Field(default=None, ge=1, le=20)
