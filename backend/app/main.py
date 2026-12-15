@@ -30,7 +30,7 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
     app = FastAPI(
         title="StudyRAG API",
         description="Free, Open-Source, Evidence-Backed RAG Learning & Exam Preparation Platform",
-        version="1.0.0",
+        version="1.2.3",
         lifespan=lifespan,
     )
 

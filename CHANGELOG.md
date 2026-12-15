@@ -1,10 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [1.2.3] - 2026-12-15
 ### Fixed
 - Made cancelled local inference requests retain the single-flight slot until the synchronous worker finishes.
 - Added recoverable re-indexing and document deletion state for SQLite, vector, BM25, and original file stores.
 - Corrected prompt-budget edge handling and added structural citation validation.
+- Stripped inline comments from `.env` values so a copied `.env.example` can no longer corrupt settings such as `VECTOR_BACKEND`, and normalized invalid vector backend names to `auto`.
 
 ### Improved
 - Added broad-query subqueries, distinct timeout classes, 429 `Retry-After`, and configured-model readiness metadata.

@@ -17,6 +17,17 @@ def _resolve_project_path(value: str | None, default: Path) -> Path:
     return path.resolve()
 
 
+def _clean_env_value(raw_value: str) -> str:
+    value = raw_value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    for index, char in enumerate(value):
+        if char == "#" and index > 0 and value[index - 1].isspace():
+            value = value[:index].rstrip()
+            break
+    return value
+
+
 def _parse_env_file(env_path: Path) -> None:
     if not env_path.exists():
         return
@@ -25,7 +36,7 @@ def _parse_env_file(env_path: Path) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, val = line.split("=", 1)
-        os.environ.setdefault(key.strip(), val.strip())
+        os.environ.setdefault(key.strip(), _clean_env_value(val))
 
 
 _parse_env_file(BASE_DIR / ".env")
@@ -64,7 +75,7 @@ class Settings(BaseModel):
             if ext.strip()
         ]
     )
-    rate_limit_requests: int = Field(default_factory=lambda: int(os.getenv("RATE_LIMIT_REQUESTS", "120")))
+    rate_limit_requests: int = Field(default_factory=lambda: int(os.getenv("RATE_LIMIT_REQUESTS", "60")))
     rate_limit_window_seconds: int = Field(default_factory=lambda: int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60")))
 
     embedding_model: str = Field(default_factory=lambda: os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2"))
@@ -142,6 +153,12 @@ class Settings(BaseModel):
     @classmethod
     def clamp_lm_studio_max_tokens(cls, value: object) -> int:
         return min(1024, max(1, int(value)))
+
+    @field_validator("vector_backend", mode="before")
+    @classmethod
+    def normalize_vector_backend(cls, value: object) -> str:
+        normalized = str(value).strip().lower().split()[0] if str(value).strip() else "auto"
+        return normalized if normalized in ("auto", "chromadb", "numpy") else "auto"
 
     cors_origins: List[str] = Field(
         default_factory=lambda: [

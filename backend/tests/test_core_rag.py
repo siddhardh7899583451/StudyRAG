@@ -72,6 +72,25 @@ class TestSettingsConfiguration(unittest.TestCase):
         self.assertEqual(Settings(lm_studio_max_tokens=4096).lm_studio_max_tokens, 1024)
         self.assertEqual(Settings(lm_studio_max_tokens=768).lm_studio_max_tokens, 768)
 
+    def test_vector_backend_ignores_inline_comment_and_invalid_values(self) -> None:
+        self.assertEqual(Settings(vector_backend="auto  # auto | chromadb | numpy").vector_backend, "auto")
+        self.assertEqual(Settings(vector_backend="CHROMADB").vector_backend, "chromadb")
+        self.assertEqual(Settings(vector_backend="bogus").vector_backend, "auto")
+
+    def test_env_file_inline_comments_are_not_part_of_values(self) -> None:
+        from app.core.config import _clean_env_value, _parse_env_file
+
+        self.assertEqual(_clean_env_value("auto  # auto | chromadb | numpy"), "auto")
+        self.assertEqual(_clean_env_value('"http://localhost:1234/v1"'), "http://localhost:1234/v1")
+        self.assertEqual(_clean_env_value("value#keep"), "value#keep")
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / ".env"
+            env_file.write_text("STUDYRAG_TEST_VECTOR=auto  # pick one\n", encoding="utf-8")
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("STUDYRAG_TEST_VECTOR", None)
+                _parse_env_file(env_file)
+                self.assertEqual(os.environ.get("STUDYRAG_TEST_VECTOR"), "auto")
+
 
 class TestLocalLLMClient(unittest.TestCase):
     def test_streaming_timeout_uses_per_chunk_read_limit(self) -> None:
