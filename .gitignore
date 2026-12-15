@@ -40,6 +40,7 @@ frontend/.vite/
 # Generated local artifacts
 /package-lock.json
 /evaluation/reports/
+/.local/
 
 # OS & IDEs
 .DS_Store

@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import List
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 BASE_DIR = Path(__file__).resolve().parents[3]  # StudyRAG/
@@ -90,10 +90,58 @@ class Settings(BaseModel):
         default_factory=lambda: os.getenv("LM_STUDIO_MODEL", "google/gemma-4-e4b")
     )
     lm_studio_timeout_seconds: int = Field(
-        default_factory=lambda: int(os.getenv("LM_STUDIO_TIMEOUT_SECONDS", "45"))
+        default_factory=lambda: int(os.getenv("LM_STUDIO_TIMEOUT_SECONDS", "120")),
+        ge=1,
+    )
+    lm_studio_connect_timeout_seconds: float = Field(
+        default_factory=lambda: float(os.getenv("LM_STUDIO_CONNECT_TIMEOUT_SECONDS", "5")),
+        gt=0,
+    )
+    lm_studio_read_timeout_seconds: float = Field(
+        default_factory=lambda: float(
+            os.getenv("LM_STUDIO_READ_TIMEOUT_SECONDS", os.getenv("LM_STUDIO_TIMEOUT_SECONDS", "120"))
+        ),
+        gt=0,
+    )
+    lm_studio_stream_read_timeout_seconds: float = Field(
+        default_factory=lambda: float(os.getenv("LM_STUDIO_STREAM_READ_TIMEOUT_SECONDS", "30")),
+        gt=0,
+    )
+    lm_studio_write_timeout_seconds: float = Field(
+        default_factory=lambda: float(os.getenv("LM_STUDIO_WRITE_TIMEOUT_SECONDS", "10")),
+        gt=0,
+    )
+    lm_studio_pool_timeout_seconds: float = Field(
+        default_factory=lambda: float(os.getenv("LM_STUDIO_POOL_TIMEOUT_SECONDS", "5")),
+        gt=0,
+    )
+    lm_studio_acquire_timeout_seconds: float = Field(
+        default_factory=lambda: float(os.getenv("LM_STUDIO_ACQUIRE_TIMEOUT_SECONDS", "5")),
+        gt=0,
+    )
+    lm_studio_max_tokens: int = Field(
+        default_factory=lambda: int(os.getenv("LM_STUDIO_MAX_TOKENS", "768")),
+        ge=1,
+        le=1024,
+    )
+    lm_studio_temperature: float = Field(
+        default_factory=lambda: float(os.getenv("LM_STUDIO_TEMPERATURE", "0.2")),
+        ge=0,
+        le=2,
+    )
+    lm_studio_seed: int = Field(default_factory=lambda: int(os.getenv("LM_STUDIO_SEED", "42")))
+    lm_studio_max_prompt_tokens: int = Field(
+        default_factory=lambda: int(os.getenv("LM_STUDIO_MAX_PROMPT_TOKENS", "3072")),
+        ge=1,
+        le=3072,
     )
     max_conversation_turns: int = Field(default_factory=lambda: int(os.getenv("MAX_CONVERSATION_TURNS", "6")))
     max_context_chars: int = Field(default_factory=lambda: int(os.getenv("MAX_CONTEXT_CHARS", "4500")))
+
+    @field_validator("lm_studio_max_tokens", mode="before")
+    @classmethod
+    def clamp_lm_studio_max_tokens(cls, value: object) -> int:
+        return min(1024, max(1, int(value)))
 
     cors_origins: List[str] = Field(
         default_factory=lambda: [
