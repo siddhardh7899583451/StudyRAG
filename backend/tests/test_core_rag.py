@@ -1,13 +1,19 @@
 """Core unit & integration tests for StudyRAG ingestion, chunking, retrieval, reranking, and evaluation."""
 from __future__ import annotations
 
+import asyncio
+import json
+import logging
 import os
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+import httpx
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
@@ -15,13 +21,22 @@ if str(BACKEND_DIR) not in sys.path:
 
 from app.core.config import BASE_DIR, Settings
 from app.core.exceptions import DuplicateDocumentError, SecurityViolationError, ValidationError
+from app.core.logging import JsonFormatter
 from app.database.db import Database
 from app.evaluation.runner import EvaluationRunner
 from app.ingestion.chunker import build_document_chunks, recursive_split_text
 from app.ingestion.extractors import ExtractedPage, extract_document
 from app.rag.bm25 import BM25Index
 from app.rag.embeddings import EmbeddingProvider
-from app.rag.llm import LLMResponse, LocalLLMClient
+from app.rag.llm import (
+    LLMBusyError,
+    LLMConnectionError,
+    LLMModelNotLoadedError,
+    LLMResponse,
+    LLMTimeoutError,
+    LocalLLMClient,
+    TRUNCATION_NOTICE,
+)
 from app.rag.pipeline import RAGPipeline
 from app.rag.reranker import Reranker
 from app.rag.vector_store import VectorStore
@@ -53,22 +68,39 @@ class TestSettingsConfiguration(unittest.TestCase):
         self.assertEqual(cfg.bm25_dir, BASE_DIR / "storage" / "bm25")
         self.assertEqual(cfg.db_path, BASE_DIR / "storage" / "db" / "custom.db")
 
+    def test_llm_max_tokens_are_clamped_to_context_limit(self) -> None:
+        self.assertEqual(Settings(lm_studio_max_tokens=4096).lm_studio_max_tokens, 1024)
+        self.assertEqual(Settings(lm_studio_max_tokens=768).lm_studio_max_tokens, 768)
+
 
 class TestLocalLLMClient(unittest.TestCase):
+    def test_streaming_timeout_uses_per_chunk_read_limit(self) -> None:
+        timeout = LocalLLMClient()._http_timeout(streaming=True)
+        self.assertEqual(timeout.connect, 5.0)
+        self.assertEqual(timeout.read, 30.0)
+        self.assertEqual(timeout.write, 10.0)
+        self.assertEqual(timeout.pool, 5.0)
+
     def test_check_health_returns_loaded_lm_studio_model_ids(self) -> None:
         client = LocalLLMClient(base_url="http://localhost:1234/v1")
         response = unittest.mock.Mock()
         response.json.return_value = {"data": [{"id": "qwen-local"}, {"id": "llama-local"}]}
 
-        with patch("app.rag.llm.httpx.Client") as http_client:
-            http_client.return_value.__enter__.return_value.get.return_value = response
-            result = client.check_health()
+        with patch("app.rag.llm.httpx.HTTPTransport") as http_transport:
+            with patch("app.rag.llm.httpx.Client") as http_client:
+                http_client.return_value.__enter__.return_value.get.return_value = response
+                result = client.check_health()
 
         self.assertTrue(result["available"])
+        self.assertTrue(result["reachable"])
+        self.assertTrue(result["model_loaded"])
         self.assertEqual(result["models"], ["qwen-local", "llama-local"])
+        self.assertEqual(result["active_model_id"], "qwen-local")
         http_client.return_value.__enter__.return_value.get.assert_called_once_with(
             "http://localhost:1234/v1/models"
         )
+        self.assertEqual(http_client.call_args.kwargs["timeout"], 2.0)
+        http_transport.assert_called_once_with(retries=0)
 
     def test_generate_reads_openai_compatible_chat_response(self) -> None:
         client = LocalLLMClient(base_url="http://localhost:1234/v1", model="qwen-local")
@@ -78,15 +110,216 @@ class TestLocalLLMClient(unittest.TestCase):
             "usage": {"total_tokens": 19},
         }
 
-        with patch("app.rag.llm.httpx.Client") as http_client:
-            http_client.return_value.__enter__.return_value.post.return_value = response
-            result = client.generate("system", "question", [])
+        with patch("app.rag.llm.httpx.HTTPTransport") as http_transport:
+            with patch("app.rag.llm.httpx.Client") as http_client:
+                http_client.return_value.__enter__.return_value.post.return_value = response
+                result = client.generate("system", "question", [])
 
         self.assertEqual(result.text, "Grounded answer.")
         self.assertEqual(result.mode, "lm_studio")
         self.assertEqual(result.model, "qwen-local")
         self.assertEqual(result.tokens_used, 19)
-        http_client.return_value.__enter__.return_value.post.assert_called_once()
+        request = http_client.return_value.__enter__.return_value.post.call_args
+        self.assertEqual(request.kwargs["json"]["max_tokens"], 768)
+        self.assertEqual(request.kwargs["json"]["temperature"], 0.2)
+        self.assertEqual(request.kwargs["json"]["seed"], 42)
+        self.assertFalse(request.kwargs["json"]["stream"])
+        timeout = http_client.call_args.kwargs["timeout"]
+        self.assertEqual(timeout.connect, 5.0)
+        self.assertEqual(timeout.read, 120.0)
+        self.assertEqual(timeout.write, 10.0)
+        self.assertEqual(timeout.pool, 5.0)
+        http_transport.assert_called_once_with(retries=0)
+
+    def test_generate_timeout_reports_timeout_and_uses_longer_default(self) -> None:
+        client = LocalLLMClient(base_url="http://localhost:1234/v1")
+
+        with patch("app.rag.llm.httpx.Client") as http_client:
+            http_client.return_value.__enter__.return_value.post.side_effect = httpx.ReadTimeout("timed out")
+            result = client.generate(
+                "system",
+                "question",
+                [{"content": "Relevant evidence.", "metadata": {}}],
+            )
+
+        self.assertEqual(result.mode, "extractive_fallback")
+        self.assertIn("timed out after 120s", result.text)
+        self.assertIn("Relevant evidence.", result.text)
+        timeout = http_client.call_args.kwargs["timeout"]
+        self.assertEqual(timeout.read, 120.0)
+        self.assertEqual(timeout.connect, 5.0)
+
+    def test_generation_failures_have_distinct_fallback_reasons(self) -> None:
+        cases = [
+            (
+                httpx.ConnectError("connection refused"),
+                str(LLMConnectionError()),
+            ),
+            (
+                httpx.ReadTimeout("read timed out"),
+                str(LLMTimeoutError(120)),
+            ),
+            (
+                httpx.HTTPStatusError(
+                    "model unavailable",
+                    request=httpx.Request("POST", "http://localhost:1234/v1/chat/completions"),
+                    response=httpx.Response(
+                        503,
+                        request=httpx.Request("POST", "http://localhost:1234/v1/chat/completions"),
+                    ),
+                ),
+                str(LLMModelNotLoadedError()),
+            ),
+        ]
+
+        for error, expected_reason in cases:
+            with self.subTest(expected_reason=expected_reason):
+                client = LocalLLMClient()
+                with patch("app.rag.llm.httpx.Client") as http_client:
+                    http_client.return_value.__enter__.return_value.post.side_effect = error
+                    result = client.generate(
+                        "system",
+                        "question",
+                        [{"content": "Relevant evidence.", "metadata": {}}],
+                    )
+
+                self.assertEqual(result.mode, "extractive_fallback")
+                self.assertEqual(result.fallback_reason, expected_reason)
+                self.assertIn(expected_reason, result.text)
+
+    def test_empty_model_list_is_reachable_but_not_ready(self) -> None:
+        response = unittest.mock.Mock()
+        response.json.return_value = {"data": []}
+
+        with patch("app.rag.llm.httpx.Client") as http_client:
+            http_client.return_value.__enter__.return_value.get.return_value = response
+            result = LocalLLMClient().check_health()
+
+        self.assertTrue(result["reachable"])
+        self.assertFalse(result["available"])
+        self.assertFalse(result["model_loaded"])
+        self.assertIsNone(result["active_model_id"])
+        self.assertEqual(result["error"], str(LLMModelNotLoadedError()))
+
+    def test_unreachable_model_server_has_connection_error(self) -> None:
+        with patch("app.rag.llm.httpx.Client") as http_client:
+            http_client.return_value.__enter__.return_value.get.side_effect = httpx.ConnectError("refused")
+            result = LocalLLMClient().check_health()
+
+        self.assertFalse(result["reachable"])
+        self.assertFalse(result["available"])
+        self.assertEqual(result["error"], str(LLMConnectionError()))
+
+    def test_length_finish_reason_adds_truncation_notice(self) -> None:
+        response = unittest.mock.Mock()
+        response.json.return_value = {
+            "choices": [{"message": {"content": "A concise answer"}, "finish_reason": "length"}],
+            "usage": {"total_tokens": 40},
+        }
+
+        with patch("app.rag.llm.httpx.Client") as http_client:
+            http_client.return_value.__enter__.return_value.post.return_value = response
+            result = LocalLLMClient().generate("system", "question", [])
+
+        self.assertEqual(result.mode, "lm_studio")
+        self.assertEqual(result.finish_reason, "length")
+        self.assertTrue(result.text.endswith(TRUNCATION_NOTICE))
+
+    def test_broad_overview_prompt_requests_roadmap_and_concise_answer(self) -> None:
+        response = unittest.mock.Mock()
+        response.json.return_value = {
+            "choices": [{"message": {"content": "Roadmap."}, "finish_reason": "stop"}],
+            "usage": {"total_tokens": 40},
+        }
+
+        with patch("app.rag.llm.httpx.Client") as http_client:
+            http_client.return_value.__enter__.return_value.post.return_value = response
+            LocalLLMClient().generate("system", "Explain everything from the start.", [])
+
+        sent_system_prompt = http_client.return_value.__enter__.return_value.post.call_args.kwargs["json"][
+            "messages"
+        ][0]["content"]
+        self.assertIn("3–5 bullet high-level roadmap", sent_system_prompt)
+        self.assertIn("768-token response budget", sent_system_prompt)
+
+    def test_prompt_budget_drops_lowest_ranked_context_blocks(self) -> None:
+        client = LocalLLMClient(max_prompt_tokens=60)
+        context_blocks = [
+            "[Source 1] " + ("high relevance evidence " * 25),
+            "[Source 2] " + ("medium relevance evidence " * 25),
+            "[Source 3] " + ("low relevance evidence " * 25),
+        ]
+        user_prompt = "Context:\n" + "\n\n".join(context_blocks) + "\n\nQuestion: Explain the topic."
+
+        messages, prompt_tokens, chunks_used = client._fit_messages(
+            "Use the evidence.", user_prompt, None, context_blocks
+        )
+        final_prompt = "\n".join(message["content"] for message in messages)
+
+        self.assertLessEqual(prompt_tokens, 60)
+        self.assertLess(chunks_used, len(context_blocks))
+        self.assertNotIn("[Source 3]", final_prompt)
+        self.assertIn("Question: Explain the topic.", final_prompt)
+
+    def test_busy_inference_slot_rejects_second_request(self) -> None:
+        client = LocalLLMClient(acquire_timeout=0.01)
+
+        async def make_second_request() -> None:
+            await client._inference_semaphore.acquire()
+            try:
+                with self.assertRaises(LLMBusyError):
+                    await client.run_serialized(lambda: "must not run")
+            finally:
+                client._inference_semaphore.release()
+
+        asyncio.run(make_second_request())
+
+    def test_cancelled_inference_keeps_slot_until_worker_finishes(self) -> None:
+        client = LocalLLMClient(acquire_timeout=0.01)
+        worker_started = threading.Event()
+        allow_worker_to_finish = threading.Event()
+
+        def blocking_operation() -> str:
+            worker_started.set()
+            allow_worker_to_finish.wait(timeout=2)
+            return "finished"
+
+        async def verify_cancellation() -> None:
+            first_request = asyncio.create_task(client.run_serialized(blocking_operation))
+            try:
+                self.assertTrue(await asyncio.to_thread(worker_started.wait, 1))
+                first_request.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await first_request
+                with self.assertRaises(LLMBusyError):
+                    await client.run_serialized(lambda: "overlapped")
+            finally:
+                allow_worker_to_finish.set()
+
+            await asyncio.wait_for(client._inference_semaphore.acquire(), timeout=1)
+            client._inference_semaphore.release()
+
+        asyncio.run(verify_cancellation())
+
+    def test_llm_log_includes_structured_inference_metrics(self) -> None:
+        record = logging.LogRecord("test", logging.INFO, __file__, 1, "inference", (), None)
+        record.structured_data = {
+            "model_id": "model-a",
+            "prompt_tokens_est": 20,
+            "chunks_used": 2,
+            "latency_ms": 40.5,
+            "finish_reason": "stop",
+            "fallback_reason": None,
+        }
+
+        payload = json.loads(JsonFormatter().format(record))
+
+        self.assertEqual(payload["model_id"], "model-a")
+        self.assertEqual(payload["prompt_tokens_est"], 20)
+        self.assertEqual(payload["chunks_used"], 2)
+        self.assertEqual(payload["latency_ms"], 40.5)
+        self.assertEqual(payload["finish_reason"], "stop")
+        self.assertIsNone(payload["fallback_reason"])
 
 
 class TestStudyRAGCore(unittest.TestCase):
@@ -184,6 +417,39 @@ class TestStudyRAGCore(unittest.TestCase):
         sem = build_document_chunks("doc1", "ml.txt", pages, strategy="semantic", embed_fn=self.embedder.embed)
         self.assertGreater(len(sem), 0)
 
+    def test_citation_validation_distinguishes_valid_and_invalid_references(self) -> None:
+        citations = [
+            {
+                "index": 1,
+                "chunk_id": "chunk-1",
+                "document_id": "doc-1",
+                "filename": "notes.txt",
+                "page_number": 1,
+            }
+        ]
+        results = [{"id": "chunk-1"}]
+
+        validation = self.rag.validate_citations(
+            "According to [Source 1] and [Source 9], the result is valid.",
+            citations,
+            results,
+        )
+
+        self.assertEqual(validation["referenced_source_indexes"], [1, 9])
+        self.assertEqual(validation["invalid_references"], [9])
+        self.assertEqual(validation["stale_citations"], [])
+        self.assertEqual(validation["citations"][0]["citation_id_valid"], True)
+        self.assertEqual(validation["citations"][0]["source_exists"], True)
+        self.assertEqual(validation["citations"][0]["claim_support"], "not_verified")
+
+    def test_broad_query_generates_decomposed_subqueries(self) -> None:
+        subqueries = self.rag.generate_subqueries(
+            "Explain everything from the start about machine learning and neural networks."
+        )
+
+        self.assertGreater(len(subqueries), 1)
+        self.assertTrue(any("Key overview topic" in subquery for subquery in subqueries))
+
     def test_retrieval_hybrid_rerank_citations_and_deletion(self) -> None:
         content = (
             b"# Indexing\nB+Tree indexes support O(log n) lookups and range queries.\n\n"
@@ -228,6 +494,78 @@ class TestStudyRAGCore(unittest.TestCase):
 
         self.assertEqual(processed["status"], "error")
         self.assertEqual(processed["error_message"], "Could not extract text.")
+
+    def test_reindex_failure_preserves_previous_committed_chunks(self) -> None:
+        original_content = b"# Study notes\nThe original indexed evidence remains available."
+        doc = self.docs.upload_and_process("recoverable.txt", original_content)
+        original_chunks = self.db.get_chunks_for_document(doc["id"])
+        original_ids = {chunk["id"] for chunk in original_chunks}
+
+        with patch.object(self.embedder, "embed", side_effect=RuntimeError("embedding failed")):
+            result = self.docs.process_document(doc["id"])
+
+        self.assertEqual(result["status"], "indexed")
+        self.assertIn("previous index was restored", result["error_message"])
+        self.assertEqual(
+            {chunk["id"] for chunk in self.db.get_chunks_for_document(doc["id"])},
+            original_ids,
+        )
+        self.assertEqual(self.vectors.document_chunk_ids(doc["id"]), original_ids)
+        self.assertEqual(self.bm25.document_chunk_ids(doc["id"]), original_ids)
+        self.assertEqual(Path(doc["storage_path"]).read_bytes(), original_content)
+
+    def test_first_index_bm25_failure_cleans_new_vector_chunks(self) -> None:
+        doc = self.docs.upload_pending(
+            "partial-index.txt",
+            b"# Partial index\nThis document should not leave orphaned vector chunks.",
+        )
+
+        with patch.object(self.bm25, "add_chunks", side_effect=RuntimeError("BM25 write failed")):
+            result = self.docs.process_document(doc["id"])
+
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(self.vectors.document_chunk_ids(doc["id"]), set())
+        self.assertEqual(self.bm25.document_chunk_ids(doc["id"]), set())
+        self.assertEqual(self.db.get_chunks_for_document(doc["id"]), [])
+
+    def test_startup_recovery_rebuilds_indexes_from_committed_chunks(self) -> None:
+        doc = self.docs.upload_and_process(
+            "interrupted.txt",
+            b"# Recovery\nSQLite stores the last committed version of document chunks.",
+        )
+        committed_ids = {chunk["id"] for chunk in self.db.get_chunks_for_document(doc["id"])}
+        self.vectors.delete_document(doc["id"])
+        self.bm25.delete_document(doc["id"])
+        self.db.update_document_status(doc["id"], status="processing", indexing_status="indexing")
+
+        self.docs.recover_incomplete_operations()
+
+        recovered = self.db.get_document(doc["id"])
+        self.assertEqual(recovered["status"], "indexed")
+        self.assertEqual(self.vectors.document_chunk_ids(doc["id"]), committed_ids)
+        self.assertEqual(self.bm25.document_chunk_ids(doc["id"]), committed_ids)
+
+    def test_interrupted_deletion_is_completed_without_losing_source_before_cleanup(self) -> None:
+        doc = self.docs.upload_and_process(
+            "delete-recovery.txt",
+            b"# Delete recovery\nThe source stays available until cleanup can finish.",
+        )
+        source_path = Path(doc["storage_path"])
+
+        with patch.object(self.vectors, "delete_document", side_effect=RuntimeError("vector store unavailable")):
+            with self.assertRaisesRegex(RuntimeError, "vector store unavailable"):
+                self.docs.delete_document(doc["id"])
+
+        pending_delete = self.db.get_document(doc["id"])
+        self.assertEqual(pending_delete["status"], "deleting")
+        self.assertTrue(source_path.exists())
+
+        self.docs.recover_incomplete_operations()
+
+        self.assertIsNone(self.db.get_document(doc["id"]))
+        self.assertFalse(source_path.exists())
+        self.assertEqual(self.vectors.count(), 0)
+        self.assertEqual(self.bm25.document_ids(), set())
 
     def test_explanation_uses_evidence_fallback_for_weak_llm_output(self) -> None:
         self.docs.upload_and_process(

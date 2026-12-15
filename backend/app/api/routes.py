@@ -5,7 +5,7 @@ import csv
 import io
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from app.api.container import AppContainer
 from app.core.config import BASE_DIR
 from app.core.exceptions import StudyRAGError, to_http_exception
+from app.rag.llm import LLMBusyError
 from app.schemas.api_schemas import (
     AskRequest,
     CompareRequest,
@@ -33,6 +34,16 @@ from app.schemas.api_schemas import (
 
 def build_router(container: AppContainer) -> APIRouter:
     router = APIRouter()
+
+    async def _run_inference(operation: Callable[[], Any]) -> Any:
+        try:
+            return await container.llm.run_serialized(operation)
+        except LLMBusyError as exc:
+            raise HTTPException(
+                status_code=429,
+                detail=str(exc),
+                headers={"Retry-After": "5"},
+            ) from exc
 
     def _csv_response(rows: List[Dict[str, Any]], columns: List[str], filename: str) -> Response:
         output = io.StringIO(newline="")
@@ -187,7 +198,7 @@ def build_router(container: AppContainer) -> APIRouter:
 
     # --- RAG QA & Semantic Search ---
     @router.post("/api/rag/ask")
-    def ask_question(request: Request, body: AskRequest) -> Dict[str, Any]:
+    async def ask_question(request: Request, body: AskRequest) -> Dict[str, Any]:
         _rate_check(request)
         try:
             history = []
@@ -199,13 +210,15 @@ def build_router(container: AppContainer) -> APIRouter:
                 if doc_ids is None and conv.get("selected_doc_ids"):
                     doc_ids = conv["selected_doc_ids"]
 
-            result = container.rag.answer(
-                body.query,
-                strategy=body.strategy,
-                top_k=body.top_k if body.top_k is not None else container.settings.retrieval_top_k,
-                doc_ids=doc_ids,
-                history=history,
-                difficulty_level=body.difficulty_level,
+            result = await _run_inference(
+                lambda: container.rag.answer(
+                    body.query,
+                    strategy=body.strategy,
+                    top_k=body.top_k if body.top_k is not None else container.settings.retrieval_top_k,
+                    doc_ids=doc_ids,
+                    history=history,
+                    difficulty_level=body.difficulty_level,
+                )
             )
 
             if conv_id:
@@ -237,9 +250,11 @@ def build_router(container: AppContainer) -> APIRouter:
 
     # --- Learning, Topics, Quiz, Mock Exam, Flashcards, Comparison ---
     @router.post("/api/learning/explain")
-    def explain(body: ExplainRequest) -> Dict[str, Any]:
+    async def explain(body: ExplainRequest) -> Dict[str, Any]:
         try:
-            return container.learning.explain_concept(body.topic, level=body.level, doc_ids=body.doc_ids)
+            return await _run_inference(
+                lambda: container.learning.explain_concept(body.topic, level=body.level, doc_ids=body.doc_ids)
+            )
         except StudyRAGError as exc:
             raise to_http_exception(exc)
 

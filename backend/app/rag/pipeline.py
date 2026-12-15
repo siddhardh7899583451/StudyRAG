@@ -61,6 +61,19 @@ class RAGPipeline:
         queries = [query]
         if len(tokens) >= 4:
             queries.append(" ".join(tokens))
+        broad_terms = re.search(
+            r"\b(explain everything|from (the )?start|summarize all|complete (overview|guide)|"
+            r"whole (chapter|topic)|entire (chapter|topic))\b",
+            query,
+            re.IGNORECASE,
+        )
+        if broad_terms:
+            concept_terms = [t for t in tokens if len(t) >= 4][:5]
+            if concept_terms:
+                queries.extend(
+                    f"Key overview topic: {' '.join(concept_terms[i:i + 2])}"
+                    for i in range(0, len(concept_terms), 2)
+                )
         return queries
 
     def reciprocal_rank_fusion(self, ranked_lists: List[List[Dict[str, Any]]], top_k: int) -> List[Dict[str, Any]]:
@@ -158,6 +171,55 @@ class RAGPipeline:
         top_vec = max((float(r.get("score", 0.0)) for r in results), default=0.0)
         return round(min(1.0, 0.65 * coverage + 0.35 * min(1.0, top_vec)), 3)
 
+    def validate_citations(
+        self,
+        answer: str,
+        citations: List[Dict[str, Any]],
+        results: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Validate citation structure and source membership; not claim-level semantics."""
+        valid_by_index = {
+            int(citation["index"]): citation
+            for citation in citations
+            if citation.get("index") is not None
+            and citation.get("chunk_id")
+            and citation.get("filename")
+            and citation.get("page_number") is not None
+        }
+        valid_chunk_ids = {str(result["id"]) for result in results if result.get("id")}
+        referenced_indexes = {
+            int(index)
+            for index in re.findall(r"\[Source\s+(\d+)\]", answer, flags=re.IGNORECASE)
+        }
+        invalid_references = sorted(
+            index
+            for index in referenced_indexes
+            if index not in valid_by_index
+            or str(valid_by_index[index].get("chunk_id")) not in valid_chunk_ids
+        )
+        stale_citations = [
+            citation
+            for citation in citations
+            if str(citation.get("chunk_id")) not in valid_chunk_ids
+        ]
+
+        validated_citations = []
+        for citation in citations:
+            chunk_id = str(citation.get("chunk_id"))
+            citation_copy = dict(citation)
+            citation_copy["citation_id_valid"] = chunk_id in valid_chunk_ids
+            citation_copy["source_exists"] = bool(citation.get("document_id") or citation.get("filename"))
+            citation_copy["evidence_relevance"] = "retrieved"
+            citation_copy["claim_support"] = "not_verified"
+            validated_citations.append(citation_copy)
+
+        return {
+            "citations": validated_citations,
+            "referenced_source_indexes": sorted(referenced_indexes),
+            "invalid_references": invalid_references,
+            "stale_citations": stale_citations,
+        }
+
     def answer(
         self,
         query: str,
@@ -207,10 +269,11 @@ class RAGPipeline:
             for idx, ch in enumerate(results, start=1)
         ]
 
-        context_blocks = "\n\n".join(
+        context_chunks = [
             f"[Source {c['index']}: {c['filename']}, Page {c['page_number']}]\n{ch['content']}"
             for c, ch in zip(citations, results)
-        )
+        ]
+        context_blocks = "\n\n".join(context_chunks)
 
         level_instruction = ""
         if difficulty_level:
@@ -231,13 +294,29 @@ class RAGPipeline:
         )
 
         t_gen = time.perf_counter()
-        llm_resp = self.llm.generate(system_prompt, user_prompt, results, history=history)
+        llm_resp = self.llm.generate(
+            system_prompt,
+            user_prompt,
+            results,
+            history=history,
+            context_blocks=context_chunks,
+        )
         gen_ms = round((time.perf_counter() - t_gen) * 1000.0, 2)
+        citation_validation = self.validate_citations(
+            llm_resp.text,
+            citations,
+            results,
+        )
 
         return {
             "answer": llm_resp.text,
             "rewritten_query": rewritten,
-            "citations": citations,
+            "citations": citation_validation["citations"],
+            "citation_validation": {
+                "referenced_source_indexes": citation_validation["referenced_source_indexes"],
+                "invalid_references": citation_validation["invalid_references"],
+                "stale_citations": citation_validation["stale_citations"],
+            },
             "confidence": confidence,
             "insufficient_evidence": False,
             "mode": llm_resp.mode,
@@ -246,5 +325,6 @@ class RAGPipeline:
             "retrieval_latency_ms": ret["latency_ms"],
             "generation_latency_ms": gen_ms,
             "tokens_used": llm_resp.tokens_used,
+            "fallback_reason": llm_resp.fallback_reason,
             "injection_detected": ret["injection_detected"],
         }

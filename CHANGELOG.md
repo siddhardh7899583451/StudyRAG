@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+### Fixed
+- Made cancelled local inference requests retain the single-flight slot until the synchronous worker finishes.
+- Added recoverable re-indexing and document deletion state for SQLite, vector, BM25, and original file stores.
+- Corrected prompt-budget edge handling and added structural citation validation.
+
+### Improved
+- Added broad-query subqueries, distinct timeout classes, 429 `Retry-After`, and configured-model readiness metadata.
+- Added audit, architecture, test, security, performance, and limitation documentation.
+
 ## [1.2.2] - 2026-12-15
 ### Added
 - LM Studio local generation, connection health and loaded-model discovery, with a Settings model selector.

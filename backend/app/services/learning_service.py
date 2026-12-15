@@ -113,8 +113,14 @@ class LearningService:
             f"You are a tutor explaining '{topic}' at the '{level}' level using ONLY the provided context. "
             "Do not add outside facts. Cite factual claims with the exact source labels provided."
         )
-        ctx = "\n".join(f"[{f['citation']}] {f['sentence']}" for f in facts)
-        llm_resp = self.rag.llm.generate(sys_prompt, f"Context:\n{ctx}\n\nExplain {topic} for {level}.", results)
+        context_blocks = [f"[{f['citation']}] {f['sentence']}" for f in facts]
+        ctx = "\n".join(context_blocks)
+        llm_resp = self.rag.llm.generate(
+            sys_prompt,
+            f"Context:\n{ctx}\n\nExplain {topic} for {level}.",
+            results,
+            context_blocks=context_blocks,
+        )
         explanation_mode = llm_resp.mode
         if llm_resp.mode == "extractive_fallback" or len(llm_resp.text.strip()) < 80:
             explanation_mode = "extractive_fallback"
