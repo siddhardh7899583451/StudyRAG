@@ -80,6 +80,30 @@ class BM25Index:
             self._rebuild_stats()
             self._save()
 
+    def delete_chunks(self, chunk_ids: List[str]) -> None:
+        ids_to_delete = set(chunk_ids)
+        if not ids_to_delete:
+            return
+        before = len(self.docs)
+        self.docs = [doc for doc in self.docs if doc.get("id") not in ids_to_delete]
+        if len(self.docs) != before:
+            self._rebuild_stats()
+            self._save()
+
+    def document_chunk_ids(self, document_id: str) -> set[str]:
+        return {
+            str(doc["id"])
+            for doc in self.docs
+            if doc.get("metadata", {}).get("document_id") == document_id
+        }
+
+    def document_ids(self) -> set[str]:
+        return {
+            str(doc["metadata"]["document_id"])
+            for doc in self.docs
+            if doc.get("metadata", {}).get("document_id")
+        }
+
     def search(self, query: str, top_k: int = 5, doc_ids: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         if not self.docs:
             return []

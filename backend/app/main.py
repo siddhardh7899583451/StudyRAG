@@ -23,6 +23,7 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         logger.info("StudyRAG backend starting up")
+        container.documents.recover_incomplete_operations()
         yield
         logger.info("StudyRAG backend shutting down gracefully")
 

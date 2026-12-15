@@ -128,6 +128,48 @@ class VectorStore:
         self._embeddings = self._embeddings[keep] if (self._embeddings is not None and keep) else None
         self._save_numpy_store()
 
+    def delete_chunks(self, chunk_ids: List[str]) -> None:
+        ids_to_delete = set(chunk_ids)
+        if not ids_to_delete:
+            return
+        if self._chroma_collection is not None:
+            self._chroma_collection.delete(ids=list(ids_to_delete))
+            return
+
+        keep = [i for i, chunk_id in enumerate(self._ids) if chunk_id not in ids_to_delete]
+        if len(keep) == len(self._ids):
+            return
+        self._ids = [self._ids[i] for i in keep]
+        self._texts = [self._texts[i] for i in keep]
+        self._metadatas = [self._metadatas[i] for i in keep]
+        self._embeddings = self._embeddings[keep] if (self._embeddings is not None and keep) else None
+        self._save_numpy_store()
+
+    def document_chunk_ids(self, document_id: str) -> set[str]:
+        if self._chroma_collection is not None:
+            records = self._chroma_collection.get(
+                where={"document_id": document_id},
+                include=["metadatas"],
+            )
+            return set(records.get("ids", []))
+        return {
+            chunk_id
+            for chunk_id, metadata in zip(self._ids, self._metadatas)
+            if metadata.get("document_id") == document_id
+        }
+
+    def document_ids(self) -> set[str]:
+        if self._chroma_collection is not None:
+            records = self._chroma_collection.get(include=["metadatas"])
+            metadatas = records.get("metadatas", [])
+        else:
+            metadatas = self._metadatas
+        return {
+            str(metadata["document_id"])
+            for metadata in metadatas
+            if metadata and metadata.get("document_id")
+        }
+
     def search(
         self,
         query_embedding: np.ndarray,

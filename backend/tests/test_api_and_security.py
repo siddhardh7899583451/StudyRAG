@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
@@ -16,6 +16,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from app.core.config import Settings
 from app.main import create_app
+from app.rag.llm import LLMBusyError
 
 
 class TestStudyRAGAPI(unittest.TestCase):
@@ -37,6 +38,59 @@ class TestStudyRAGAPI(unittest.TestCase):
         response = self.client.get("/", follow_redirects=False)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["location"], "http://127.0.0.1:5173")
+
+    def test_health_reports_online_loaded_empty_and_offline_states(self) -> None:
+        states = [
+            {
+                "available": True,
+                "reachable": True,
+                "model_loaded": True,
+                "models": ["model-a"],
+                "active_model_id": "model-a",
+                "configured_model": "model-a",
+                "error": None,
+            },
+            {
+                "available": False,
+                "reachable": True,
+                "model_loaded": False,
+                "models": [],
+                "active_model_id": None,
+                "configured_model": "model-a",
+                "error": "LM Studio is running, but no model is loaded.",
+            },
+            {
+                "available": False,
+                "reachable": False,
+                "model_loaded": False,
+                "models": [],
+                "active_model_id": None,
+                "configured_model": "model-a",
+                "error": "LM Studio server is unreachable at configured base URL.",
+            },
+        ]
+
+        for state in states:
+            with self.subTest(state=state):
+                with patch.object(self.app.state.container.llm, "check_health", return_value=state):
+                    response = self.client.get("/health")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["lm_studio"], state)
+
+    def test_busy_inference_returns_http_429(self) -> None:
+        with patch.object(
+            self.app.state.container.llm,
+            "run_serialized",
+            new_callable=AsyncMock,
+            side_effect=LLMBusyError(),
+        ):
+            response = self.client.post("/api/rag/ask", json={"query": "Explain the topic."})
+
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(
+            response.json()["detail"],
+            "Local model is currently generating another response. Please wait.",
+        )
 
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp, ignore_errors=True)

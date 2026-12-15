@@ -1,6 +1,6 @@
 # StudyRAG — Free, Open-Source, Evidence-Backed RAG Learning Platform
 
-StudyRAG is a production-grade, 100% free and open-source Retrieval-Augmented Generation (RAG) learning and examination preparation platform. It runs locally on consumer hardware (tested for Windows 11, 8 GB RAM, CPU-compatible) with **zero paid API keys**, using **FastAPI**, **React + TypeScript**, **Sentence Transformers (`all-MiniLM-L6-v2`)**, **ChromaDB**, **BM25**, **Reciprocal Rank Fusion (RRF)**, **SQLite**, and **LM Studio** with an **honest extractive fallback** when no LLM is running.
+StudyRAG is a free and open-source local-first Retrieval-Augmented Generation (RAG) learning and examination preparation platform. It is designed for consumer Windows hardware with **zero paid API keys**, using **FastAPI**, **React + TypeScript**, **Sentence Transformers (`all-MiniLM-L6-v2`)**, **ChromaDB**, **BM25**, **Reciprocal Rank Fusion (RRF)**, **SQLite**, and **LM Studio** with an **honest extractive fallback** when no LLM is running. The current implementation has audited reliability improvements, but live production-readiness claims should be validated with real LM Studio and private-document workloads.
 
 ## Key Capabilities
 - **Document Management**: Upload PDF, DOCX, TXT, CSV, PPTX with magic-byte validation, SHA-256 deduplication, page-number preservation, background indexing with live status feedback, re-indexing, and full vector+DB cleanup on delete.
@@ -68,7 +68,9 @@ from its Discover tab, and start the LM Studio local server
 server URL, select **Connect / refresh models**, pick a model currently loaded
 in LM Studio, and save. Models are downloaded and loaded in LM Studio; StudyRAG
 lists the models the server currently exposes. If LM Studio is disconnected,
-evidence-backed extractive answers remain available.
+evidence-backed extractive answers remain available. Local generation waits up
+to 120 seconds by default before falling back; adjust
+`LM_STUDIO_TIMEOUT_SECONDS` in `.env` if your hardware needs more time.
 
 On first launch, use **Load sample documents** to explore the app or choose
 your own files from the Dashboard or Documents panel. Indexing happens in the

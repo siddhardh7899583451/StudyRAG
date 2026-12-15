@@ -41,7 +41,16 @@ class AppContainer:
         self.llm = LocalLLMClient(
             base_url=self.settings.lm_studio_base_url,
             model=self.settings.lm_studio_model,
-            timeout=self.settings.lm_studio_timeout_seconds,
+            timeout=self.settings.lm_studio_read_timeout_seconds,
+            connect_timeout=self.settings.lm_studio_connect_timeout_seconds,
+            stream_read_timeout=self.settings.lm_studio_stream_read_timeout_seconds,
+            write_timeout=self.settings.lm_studio_write_timeout_seconds,
+            pool_timeout=self.settings.lm_studio_pool_timeout_seconds,
+            acquire_timeout=self.settings.lm_studio_acquire_timeout_seconds,
+            max_tokens=self.settings.lm_studio_max_tokens,
+            temperature=self.settings.lm_studio_temperature,
+            seed=self.settings.lm_studio_seed,
+            max_prompt_tokens=self.settings.lm_studio_max_prompt_tokens,
         )
         self.rag = RAGPipeline(
             embedder=self.embedder,
